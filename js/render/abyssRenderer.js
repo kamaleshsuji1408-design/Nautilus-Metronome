@@ -747,6 +747,71 @@
         );
         ctx.restore();
       }
+
+      // Phase 9 Hazards: Rotating Barrier, Pulsating Energy Gate, Moving Current Wall
+      if (eng.mode === "hazard") {
+        this.drawPhase9Hazards(ctx, t);
+      }
+    }
+
+    drawPhase9Hazards(ctx, t) {
+      const lay = this.getLayout();
+      const eng = this.engine;
+      const hz = eng.hazards;
+      const b1 = lay.bridges[0];
+      const b3 = lay.bridges[2];
+
+      // Hazard C: Moving Current Wall
+      const cwX = lay.centerX + hz.currentWall.x * (lay.bridgeHalfW - 18);
+      ctx.save();
+      ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.55)";
+      ctx.lineWidth = 2;
+      drawRoundedRectPath(ctx, cwX - 10, b1.y - 24, 20, b3.y - b1.y + 48, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Hazard B: Pulsating Energy Gate on P1 or P2
+      const eg = hz.energyGate;
+      const egBridge = lay.bridges[eg.targetPlat === 2 ? 1 : 0];
+      if (eg.state === "warning") {
+        const pulse = 0.45 + 0.45 * Math.sin(t * 20);
+        ctx.save();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(lay.centerX, egBridge.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (eg.state === "active") {
+        ctx.save();
+        ctx.strokeStyle = "#fb7185";
+        ctx.fillStyle = "rgba(225, 29, 72, 0.28)";
+        ctx.lineWidth = 3;
+        ctx.shadowColor = "#fb7185";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, egBridge.y, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Hazard A: Rotating Barrier over P3
+      const rb = hz.rotatingBarrier;
+      ctx.save();
+      ctx.translate(lay.centerX, b3.y);
+      ctx.rotate(rb.angle);
+      ctx.strokeStyle = rb.restricting ? "#fb7185" : "#fbbf24";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-28, 0);
+      ctx.lineTo(28, 0);
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawPhase5CurrentIndicator(ctx, t) {

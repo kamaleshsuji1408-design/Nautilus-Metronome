@@ -494,7 +494,64 @@
       }
     },
     // Level 3 (Phases 9..12)
-    { id: "L3P9", level: 3, phase: 9, name: "Kelp Canopy Beat", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P10" },
+    // Level 3 – Phase 9 (Abyssal Hazard Navigation)
+    {
+      id: "L3P9",
+      level: 3,
+      phase: 9,
+      name: "Abyssal Hazard Navigation",
+      difficulty: "Hard",
+      category: "Hazard Navigation and Resource Management",
+      environment: "Dangerous Abyssal Zone",
+      implemented: true,
+      mode: "hazard",
+      unlockedByDefault: true,
+      nextPhaseId: "L3P10",
+      briefing: {
+        description:
+          "Navigate three hydro-platforms through rotating barriers, pulsating energy gates, and moving current walls in the Dangerous Abyssal Zone. Avoid hazard collisions to build hazard-free sequences.",
+        steps: [
+          "Sync P1 (4×), P2 (4×), and P3 (4×) while timing around Rotating Barriers & Energy Gates.",
+          "Adjust pendulums as Moving Current Walls shift underwater current direction.",
+          "Complete 3 hazard-free sequences (+200 bonus) and 15 total matches in 160s."
+        ]
+      },
+      rules: {
+        durationSeconds: 160,
+        requiredMatches: 15,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredHazardFreeSeq: 3,
+        basePoints: 100,
+        perfectBonus: 50,
+        hazardFreeBonus: 200,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        slowdownPenaltyDuration: 1.4,
+        initialWeights: { node1: 0.28, node2: 0.72, node3: 0.24 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.75, response: 15, minPos: 0.16, maxPos: 0.84, weightTag: "P1" },
+          { id: 2, label: "W2", mass: 1.0, response: 11, minPos: 0.12, maxPos: 0.88, weightTag: "P2" },
+          { id: 3, label: "W3", mass: 1.35, response: 7.5, minPos: 0.06, maxPos: 0.94, weightTag: "P3" }
+        ],
+        stagesP1: [
+          { target: 0.48, platformFreq: 0.46, gateWidth: 0.36, currentScale: 0.08, label: "Zone 1-A" },
+          { target: 0.64, platformFreq: 0.50, gateWidth: 0.36, currentScale: 0.08, label: "Zone 1-B" },
+          { target: 0.34, platformFreq: 0.48, gateWidth: 0.36, currentScale: 0.08, label: "Zone 1-C" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.56, gateWidth: 0.30, currentScale: 0.14, label: "Zone 2-A" },
+          { target: 0.66, platformFreq: 0.60, gateWidth: 0.30, currentScale: 0.14, label: "Zone 2-B" },
+          { target: 0.48, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.14, label: "Zone 2-C" }
+        ],
+        stagesP3: [
+          { target: 0.72, platformFreq: 0.62, gateWidth: 0.26, currentScale: 0.20, label: "Rotor 3-A" },
+          { target: 0.28, platformFreq: 0.68, gateWidth: 0.26, currentScale: 0.20, label: "Rotor 3-B" },
+          { target: 0.54, platformFreq: 0.64, gateWidth: 0.26, currentScale: 0.20, label: "Rotor 3-C" }
+        ]
+      }
+    },
     { id: "L3P10", level: 3, phase: 10, name: "Thermal Eddy", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P11" },
     { id: "L3P11", level: 3, phase: 11, name: "Pressure Valve", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P12" },
     { id: "L3P12", level: 3, phase: 12, name: "Abyssal Tide", difficulty: "Expert", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P13" },

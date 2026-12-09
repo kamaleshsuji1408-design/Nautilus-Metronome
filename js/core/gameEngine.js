@@ -44,20 +44,30 @@
         this.mode === "current" ||
         this.mode === "triple" ||
         this.mode === "precision" ||
-        this.mode === "multitempo"
+        this.mode === "multitempo" ||
+        this.mode === "hazard"
       );
     }
 
     isTripleMode() {
-      return this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo";
+      return (
+        this.mode === "triple" ||
+        this.mode === "precision" ||
+        this.mode === "multitempo" ||
+        this.mode === "hazard"
+      );
     }
 
     isPrecisionMode() {
-      return this.mode === "precision" || this.mode === "multitempo";
+      return this.mode === "precision" || this.mode === "multitempo" || this.mode === "hazard";
     }
 
     isMultiTempoMode() {
       return this.mode === "multitempo";
+    }
+
+    isHazardMode() {
+      return this.mode === "hazard";
     }
 
     setPhase(phaseConfig) {
@@ -148,6 +158,14 @@
         recentSyncTime: -99,
         recentSyncPlat: 0
       };
+      this.hazards = {
+        rotatingBarrier: { angle: 0, dir: 1, restricting: false },
+        energyGate: { state: "idle", timer: 4.5, targetPlat: 1 },
+        currentWall: { phase: 0, x: -0.9, dir: 1 },
+        hazardFreeStreak: 0,
+        hazardFreeSequences: 0,
+        collisionCount: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -207,7 +225,15 @@
         ];
       }
 
-      if (this.isMultiTempoMode()) {
+      if (this.isHazardMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          hazardFree3: false,
+          completeMatches: false
+        };
+      } else if (this.isMultiTempoMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -359,7 +385,7 @@
     }
 
     getCurrentStage(platformId) {
-      if (this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo") {
+      if (this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" || this.mode === "hazard") {
         const list =
           platformId === 3
             ? this.rules.stagesP3
@@ -410,6 +436,26 @@
     }
 
     getObstacleStatus() {
+      if (this.mode === "hazard") {
+        if (this.platforms.some((p) => p.penaltyTimer > 0)) {
+          return { code: "penalty", label: "⛔ HAZARD SLOWDOWN", level: "danger" };
+        }
+        const eg = this.hazards.energyGate;
+        if (eg.state === "warning") {
+          return { code: "eg-warn", label: `⚠ ENERGY GATE P${eg.targetPlat} ${eg.timer.toFixed(1)}s`, level: "warn" };
+        }
+        if (eg.state === "active") {
+          return { code: "eg-active", label: `⚡ GATE ACTIVE ON P${eg.targetPlat}`, level: "danger" };
+        }
+        if (this.hazards.rotatingBarrier.restricting) {
+          return { code: "rotor", label: "🔄 ROTOR BLOCKING P3", level: "warn" };
+        }
+        return {
+          code: "clear",
+          label: this.current.direction >= 0 ? "▶ CURRENT WALL RIGHT" : "◀ CURRENT WALL LEFT",
+          level: "info"
+        };
+      }
       if (this.mode !== "obstacle") return null;
       if (this.platforms[0].penaltyTimer > 0 || this.platforms[1].penaltyTimer > 0) {
         return { code: "penalty", label: "⛔ COLLISION PENALTY", level: "danger" };
@@ -486,7 +532,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isMultiTempoMode()) {
+      if (this.isHazardMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          hazardFree3: false,
+          completeMatches: false
+        };
+      } else if (this.isMultiTempoMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -531,7 +585,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isMultiTempoMode()) {
+        if (this.isHazardMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          hazardFree3: false,
+          completeMatches: false
+        };
+      } else if (this.isMultiTempoMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -698,10 +760,25 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "multitempo") {
+      if (this.mode === "hazard") {
+        return this.triggerHazardSync(platformId || this.pickSmartPlatformId());
+      }
+      if (this.mode === "hazard") {
+        if ((this.highestCombo >= 6 && this.hazards.collisionCount <= 1 && this.hazards.hazardFreeSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.hazards.collisionCount <= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "multitempo") {
         return this.triggerMultiTempoSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "multitempo") {
+      if (this.mode === "hazard") {
+        if ((this.highestCombo >= 6 && this.hazards.collisionCount <= 1 && this.hazards.hazardFreeSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.hazards.collisionCount <= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "multitempo") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.multiTempo.simultaneousCount >= 3) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || accuracy >= 60 || this.multiTempo.simultaneousCount >= 2) {
@@ -1268,6 +1345,203 @@
 
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    triggerHazardSync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+      const eg = this.hazards.energyGate;
+      const rb = this.hazards.rotatingBarrier;
+
+      if (plat.penaltyTimer > 0) {
+        this.sound.playWarning();
+        this.emit("feedback", {
+          kind: "warn",
+          message: `P${plat.id} slowed by hazard collision (${plat.penaltyTimer.toFixed(1)}s)!`
+        });
+        return false;
+      }
+
+      const hitEnergyGate = eg.state === "active" && eg.targetPlat === plat.id;
+      const hitRotor = plat.id === 3 && rb.restricting;
+      if (hitEnergyGate || hitRotor) {
+        this.hazards.collisionCount += 1;
+        this.hazards.hazardFreeStreak = 0;
+        this.combo = 0;
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 12);
+        plat.penaltyTimer = this.rules.slowdownPenaltyDuration;
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.7, target: plat.id });
+        this.floatingTexts.push({
+          text: hitRotor ? "ROTOR COLLISION!" : "GATE COLLISION!",
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: hitRotor
+            ? "⛔ Rotating Barrier hit P3! Temporary slowdown & -12% Ballast."
+            : `⛔ Energy Gate hit P${plat.id}! Temporary slowdown & -12% Ballast.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        this.hazards.hazardFreeStreak = 0;
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `P${plat.id} MISS!`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: !plat.cadenceLocked
+            ? `Adjust W${plat.id} for Platform ${plat.id} current!`
+            : `Off-beat on P${plat.id}! Combo & streak reset.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const hitAccPct = Math.round(55 + 45 * precision);
+      this.accuracySamples.push(hitAccPct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      this.cameraPulse.impulse = 1.0;
+
+      this.hazards.hazardFreeStreak += 1;
+      let hfBonus = 0;
+      let hfTag = "";
+      if (this.hazards.hazardFreeStreak >= 3) {
+        this.hazards.hazardFreeStreak = 0;
+        this.hazards.hazardFreeSequences += 1;
+        hfBonus = this.rules.hazardFreeBonus;
+        hfTag = ` · HAZARD-FREE +${hfBonus}!`;
+        if (this.hazards.hazardFreeSequences >= this.rules.requiredHazardFreeSeq && !this.objectives.hazardFree3) {
+          this.objectives.hazardFree3 = true;
+          this.emit("objective", { key: "hazardFree3" });
+        }
+      }
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + hfBonus;
+      this.score += points;
+
+      if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.p1Matches4) {
+        this.objectives.p1Matches4 = true;
+        this.emit("objective", { key: "p1Matches4" });
+      }
+      if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.p2Matches4) {
+        this.objectives.p2Matches4 = true;
+        this.emit("objective", { key: "p2Matches4" });
+      }
+      if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.p3Matches4) {
+        this.objectives.p3Matches4 = true;
+        this.emit("objective", { key: "p3Matches4" });
+      }
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "GOOD";
+      this.floatingTexts.push({
+        text: `P${plat.id} ${tag} +${points}${hfTag}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: hfBonus > 0 ? "#34d399" : isPerfect ? "#fbbf24" : "#38bdf8"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `P${plat.id} ${tag}! +${points} pts${hfTag}`
+      });
+
+      const allComplete =
+        this.matchesCompleted >= this.rules.requiredMatches &&
+        this.objectives.p1Matches4 &&
+        this.objectives.p2Matches4 &&
+        this.objectives.p3Matches4 &&
+        this.objectives.hazardFree3;
+
+      if (allComplete) {
+        this.objectives.completeMatches = true;
+        this.state = "completing";
+        this.completingTimer = 0.85;
+        this.emit("objective", { key: "completeMatches" });
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    updateHazards(dt) {
+      this.platforms.forEach((p) => {
+        p.penaltyTimer = Math.max(0, p.penaltyTimer - dt);
+      });
+      if (this.ballastEnergy < 25) {
+        this.ballastEnergy = Math.min(25, this.ballastEnergy + dt * 2.0);
+      }
+
+      const rb = this.hazards.rotatingBarrier;
+      rb.angle += rb.dir * 1.45 * dt;
+      rb.restricting = Math.abs(Math.sin(rb.angle)) > 0.72;
+
+      const eg = this.hazards.energyGate;
+      eg.timer -= dt;
+      if (eg.state === "idle" && eg.timer <= 0) {
+        eg.state = "warning";
+        eg.timer = 2.0;
+        this.sound.playTempoWarning();
+        this.emit("feedback", { kind: "warn", message: `⚠ Pulsating Energy Gate charging on P${eg.targetPlat}!` });
+      } else if (eg.state === "warning" && eg.timer <= 0) {
+        eg.state = "active";
+        eg.timer = 4.0;
+      } else if (eg.state === "active" && eg.timer <= 0) {
+        eg.state = "idle";
+        eg.timer = 4.5;
+        eg.targetPlat = eg.targetPlat === 1 ? 2 : 1;
+      }
+
+      const cw = this.hazards.currentWall;
+      cw.phase += 0.22 * dt;
+      cw.x = Math.sin(cw.phase * Math.PI * 2);
+      cw.dir = Math.cos(cw.phase * Math.PI * 2) >= 0 ? 1 : -1;
+      this.current.direction = cw.dir;
+      this.current.strength = 0.65;
+      this.current.smoothDirection += (cw.dir - this.current.smoothDirection) * Math.min(1, dt * 3.0);
+      this.current.smoothStrength += (0.65 - this.current.smoothStrength) * Math.min(1, dt * 3.0);
     }
 
     triggerMultiTempoSync(platformId) {
@@ -2053,9 +2327,19 @@
         this.updateCurrentScheduler(dt);
       } else if (this.mode === "multitempo") {
         this.updateMultiTempoScheduler(dt);
+      } else if (this.mode === "hazard") {
+        this.updateHazards(dt);
       }
 
-      if (this.isMultiTempoMode()) {
+      if (this.isHazardMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          hazardFree3: false,
+          completeMatches: false
+        };
+      } else if (this.isMultiTempoMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -2157,9 +2441,9 @@
         const stage = this.getCurrentStage(plat.id);
 
         const prevPhase = plat.phase;
-        if (this.mode === "current" || this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo") {
-          const curScale = this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" ? stage.currentScale || 0.14 : 0.22;
-          const tScale = this.mode === "multitempo" ? this.multiTempo.tempoScale : 1.0;
+        if (this.mode === "current" || this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" || this.mode === "hazard") {
+          const curScale = this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" || this.mode === "hazard" ? stage.currentScale || 0.14 : 0.22;
+          const tScale = this.mode === "multitempo" ? this.multiTempo.tempoScale : plat.penaltyTimer > 0 ? 0.55 : 1.0;
           const velocityDir = Math.cos(plat.phase * Math.PI * 2) >= 0 ? 1 : -1;
           const currentMod = 1 + 0.14 * this.current.smoothStrength * this.current.smoothDirection * velocityDir;
           plat.phase += stage.platformFreq * tScale * currentMod * dt;
@@ -2223,7 +2507,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "multitempo") {
+      if (this.mode === "hazard") {
+        if ((this.highestCombo >= 6 && this.hazards.collisionCount <= 1 && this.hazards.hazardFreeSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.hazards.collisionCount <= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "multitempo") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.multiTempo.simultaneousCount >= 3) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || accuracy >= 60 || this.multiTempo.simultaneousCount >= 2) {
@@ -2286,6 +2576,8 @@
         balanceAccuracy,
         perfectCount: this.perfectCount,
         simultaneousCount: this.multiTempo.simultaneousCount,
+        hazardFreeSequences: this.hazards.hazardFreeSequences,
+        collisionCount: this.hazards.collisionCount,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -2337,6 +2629,12 @@
         depthBarriersCleared: this.obstacles.depthBarrier.clearedCount,
         perfectCount: this.perfectCount,
         pendulumBalances: this.nodes.map((n) => n.balancePct || 0),
+        hazards: this.isHazardMode()
+          ? {
+              hazardFreeSequences: this.hazards.hazardFreeSequences,
+              collisionCount: this.hazards.collisionCount
+            }
+          : null,
         multiTempo: this.isMultiTempoMode()
           ? {
               mode: this.multiTempo.mode,

@@ -11,7 +11,7 @@
   function init() {
     const registry = NautilusGame.PhaseRegistry;
     const storage = NautilusGame.Storage;
-    const initialPhase = registry.getById("L2P8") || registry.getById("L2P7") || registry.getById("L1P1");
+    const initialPhase = registry.getById("L3P9") || registry.getById("L2P8") || registry.getById("L1P1");
 
     const sound = new NautilusGame.SoundEngine(storage.isMuted());
     const engine = new NautilusGame.GameEngine(initialPhase, sound, storage);
