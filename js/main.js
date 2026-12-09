@@ -11,7 +11,7 @@
   function init() {
     const registry = NautilusGame.PhaseRegistry;
     const storage = NautilusGame.Storage;
-    const initialPhase = registry.getById("L2P6") || registry.getById("L2P5") || registry.getById("L1P1");
+    const initialPhase = registry.getById("L2P7") || registry.getById("L2P6") || registry.getById("L1P1");
 
     const sound = new NautilusGame.SoundEngine(storage.isMuted());
     const engine = new NautilusGame.GameEngine(initialPhase, sound, storage);
@@ -111,10 +111,20 @@
       } else if (e.code === "ArrowUp") {
         if (engine.state === "playing") {
           e.preventDefault();
-          engine.nudgeNode(2, -0.04);
+          engine.nudgeNode(engine.isPrecisionMode() ? 3 : 2, -0.04);
         }
       } else if (e.code === "ArrowDown") {
         if (engine.state === "playing") {
+          e.preventDefault();
+          engine.nudgeNode(engine.isPrecisionMode() ? 3 : 2, 0.04);
+        }
+      } else if (e.code === "KeyE") {
+        if (engine.state === "playing" && engine.isPrecisionMode()) {
+          e.preventDefault();
+          engine.nudgeNode(2, -0.04);
+        }
+      } else if (e.code === "KeyC") {
+        if (engine.state === "playing" && engine.isPrecisionMode()) {
           e.preventDefault();
           engine.nudgeNode(2, 0.04);
         }

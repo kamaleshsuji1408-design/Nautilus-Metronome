@@ -42,12 +42,17 @@
         this.mode === "tempo" ||
         this.mode === "obstacle" ||
         this.mode === "current" ||
-        this.mode === "triple"
+        this.mode === "triple" ||
+        this.mode === "precision"
       );
     }
 
     isTripleMode() {
-      return this.mode === "triple";
+      return this.mode === "triple" || this.mode === "precision";
+    }
+
+    isPrecisionMode() {
+      return this.mode === "precision";
     }
 
     setPhase(phaseConfig) {
@@ -126,33 +131,76 @@
         currentSet: [],
         sequencesCompleted: 0
       };
+      this.perfectCount = 0;
+      this.balanceSamples = [];
 
-      this.nodes = [
-        {
-          id: 1,
-          label: "W1",
-          pos: init.node1,
+      if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
+        const initVals = [init.node1, init.node2, init.node3];
+        this.nodes = this.rules.pendulumSpecs.map((spec, idx) => ({
+          id: spec.id,
+          label: spec.label,
+          weightTag: spec.weightTag,
+          mass: spec.mass,
+          response: spec.response,
+          minPos: spec.minPos,
+          maxPos: spec.maxPos,
+          pos: initVals[idx],
+          targetPos: initVals[idx],
+          vel: 0,
+          balancePct: 0,
           movedDistance: 0,
           dragging: false,
           inZone: false,
-          phase: 0,
+          phase: idx * Math.PI * 0.45,
           warnFlash: 0,
           glowPulse: 0
-        },
-        {
-          id: 2,
-          label: "W2",
-          pos: init.node2,
-          movedDistance: 0,
-          dragging: false,
-          inZone: false,
-          phase: Math.PI * 0.65,
-          warnFlash: 0,
-          glowPulse: 0
-        }
-      ];
+        }));
+      } else {
+        this.nodes = [
+          {
+            id: 1,
+            label: "W1",
+            pos: init.node1,
+            targetPos: init.node1,
+            vel: 0,
+            minPos: 0.06,
+            maxPos: 0.94,
+            balancePct: 0,
+            movedDistance: 0,
+            dragging: false,
+            inZone: false,
+            phase: 0,
+            warnFlash: 0,
+            glowPulse: 0
+          },
+          {
+            id: 2,
+            label: "W2",
+            pos: init.node2,
+            targetPos: init.node2,
+            vel: 0,
+            minPos: 0.06,
+            maxPos: 0.94,
+            balancePct: 0,
+            movedDistance: 0,
+            dragging: false,
+            inZone: false,
+            phase: Math.PI * 0.65,
+            warnFlash: 0,
+            glowPulse: 0
+          }
+        ];
+      }
 
-      if (this.mode === "triple") {
+      if (this.isPrecisionMode()) {
+        this.objectives = {
+          p1Matches3: false,
+          p2Matches3: false,
+          p3Matches3: false,
+          allBalanced: false,
+          completeMatches: false
+        };
+      } else if (this.mode === "triple") {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -288,7 +336,7 @@
     }
 
     getCurrentStage(platformId) {
-      if (this.mode === "triple") {
+      if (this.mode === "triple" || this.mode === "precision") {
         const list =
           platformId === 3
             ? this.rules.stagesP3
@@ -411,11 +459,25 @@
       const node = this.nodes[nodeId - 1];
       if (!node) return;
 
-      const clamped = clamp(nextPos, 0.06, 0.94);
+      const minP = node.minPos !== undefined ? node.minPos : 0.06;
+      const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
+      const clamped = clamp(nextPos, minP, maxP);
+
+      if (this.isPrecisionMode()) {
+        const delta = Math.abs(clamped - node.targetPos);
+        if (delta < 0.0005) return;
+        node.targetPos = clamped;
+        node.movedDistance += delta;
+        node.glowPulse = 1;
+        this.sound.playSlideTick(clamped);
+        return;
+      }
+
       const delta = Math.abs(clamped - node.pos);
       if (delta < 0.0005) return;
 
       node.pos = clamped;
+      node.targetPos = clamped;
       node.movedDistance += delta;
       node.glowPulse = 1;
       this.sound.playSlideTick(clamped);
@@ -438,6 +500,40 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
+        if (this.isPrecisionMode()) {
+          let sumPct = 0;
+          for (let i = 0; i < 3; i++) {
+            const node = this.nodes[i];
+            const plat = this.platforms[i];
+            const stage = this.getCurrentStage(plat.id);
+            const err = Math.abs(node.pos - stage.target);
+
+            node.inZone = err <= tol;
+            plat.wasCadenceLocked = plat.cadenceLocked;
+            plat.cadenceLocked = node.inZone;
+
+            let pct = Math.round(clamp(1 - err / 0.42, 0, 1) * 100);
+            if (node.inZone) {
+              pct = err < tol * 0.45 ? 100 : Math.max(pct, 92);
+            }
+            node.balancePct = pct;
+            plat.resonancePct = pct;
+            sumPct += pct;
+            if (plat.cadenceLocked && !plat.wasCadenceLocked && allowAudio) {
+              this.sound.playLockAcquire();
+            }
+          }
+          this.cadenceLocked =
+            this.platforms[0].cadenceLocked &&
+            this.platforms[1].cadenceLocked &&
+            this.platforms[2].cadenceLocked;
+          this.resonancePct = Math.round(sumPct / 3);
+          if (this.cadenceLocked && !this.objectives.allBalanced) {
+            this.objectives.allBalanced = true;
+            this.emit("objective", { key: "allBalanced" });
+          }
+          return;
+        }
         if (this.isTripleMode()) {
           const s1 = this.getCurrentStage(1);
           const s2 = this.getCurrentStage(2);
@@ -563,6 +659,9 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
+      if (this.mode === "precision") {
+        return this.triggerPrecisionSync(platformId || this.pickSmartPlatformId());
+      }
       if (this.mode === "triple") {
         return this.triggerTripleSync(platformId || this.pickSmartPlatformId());
       }
@@ -1123,6 +1222,113 @@
       return true;
     }
 
+    triggerPrecisionSync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        this.accuracySamples.push(0);
+        this.balanceSamples.push(node.balancePct);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `P${plat.id} MISS!`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: !plat.cadenceLocked
+            ? `MISS! Balance Pendulum ${plat.id} (${node.weightTag}) into target range.`
+            : `MISS! Off-beat on Platform ${plat.id} — combo reset.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const balanceFactor = this.cadenceLocked ? 1.0 : 0.85;
+      const hitAccPct = Math.round((55 + 45 * precision) * balanceFactor);
+      this.accuracySamples.push(hitAccPct);
+      this.balanceSamples.push(this.resonancePct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      this.cameraPulse.impulse = 1.0;
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult);
+      this.score += points;
+
+      if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.p1Matches3) {
+        this.objectives.p1Matches3 = true;
+        this.emit("objective", { key: "p1Matches3" });
+      }
+      if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.p2Matches3) {
+        this.objectives.p2Matches3 = true;
+        this.emit("objective", { key: "p2Matches3" });
+      }
+      if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.p3Matches3) {
+        this.objectives.p3Matches3 = true;
+        this.emit("objective", { key: "p3Matches3" });
+      }
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "GOOD";
+      this.floatingTexts.push({
+        text: `P${plat.id} ${tag}! +${points}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: isPerfect ? "#fbbf24" : "#34d399"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `P${plat.id} ${tag}! +${points} pts · ${hitAccPct}% Accuracy`
+      });
+
+      const allComplete =
+        this.matchesCompleted >= this.rules.requiredMatches &&
+        this.objectives.p1Matches3 &&
+        this.objectives.p2Matches3 &&
+        this.objectives.p3Matches3 &&
+        this.objectives.allBalanced;
+
+      if (allComplete) {
+        this.objectives.completeMatches = true;
+        this.state = "completing";
+        this.completingTimer = 0.85;
+        this.emit("objective", { key: "completeMatches" });
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
     triggerTripleSync(platformId) {
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
@@ -1642,8 +1848,22 @@
         this.updateTempoScheduler(dt);
       } else if (this.mode === "obstacle") {
         this.updateObstacles(dt);
-      } else if (this.mode === "current" || this.mode === "triple") {
+      } else if (this.mode === "current" || this.mode === "triple" || this.mode === "precision") {
         this.updateCurrentScheduler(dt);
+      }
+
+      if (this.isPrecisionMode()) {
+        let moved = false;
+        this.nodes.forEach((n) => {
+          const diff = n.targetPos - n.pos;
+          if (Math.abs(diff) > 0.0005 || Math.abs(n.vel) > 0.0005) {
+            n.vel += diff * n.response * dt;
+            n.vel *= Math.exp(-dt * (3.5 + n.response * 0.45));
+            n.pos = clamp(n.pos + n.vel * dt, n.minPos, n.maxPos);
+            moved = true;
+          }
+        });
+        if (moved) this.evaluateAlignment(true);
       }
 
       this.nodes.forEach((n) => {
@@ -1721,13 +1941,13 @@
       const count = this.platforms.length;
       for (let i = 0; i < count; i++) {
         const plat = this.platforms[i];
-        const node = this.nodes[Math.min(i, 1)];
+        const node = this.nodes[Math.min(i, this.nodes.length - 1)];
         const met = this.metronomes[i];
         const stage = this.getCurrentStage(plat.id);
 
         const prevPhase = plat.phase;
-        if (this.mode === "current" || this.mode === "triple") {
-          const curScale = this.mode === "triple" ? stage.currentScale || 0.14 : 0.22;
+        if (this.mode === "current" || this.mode === "triple" || this.mode === "precision") {
+          const curScale = this.mode === "triple" || this.mode === "precision" ? stage.currentScale || 0.14 : 0.22;
           const velocityDir = Math.cos(plat.phase * Math.PI * 2) >= 0 ? 1 : -1;
           const currentMod = 1 + 0.14 * this.current.smoothStrength * this.current.smoothDirection * velocityDir;
           plat.phase += stage.platformFreq * currentMod * dt;
@@ -1740,7 +1960,7 @@
             this.sound.playBeatTick(plat.cadenceLocked);
           }
 
-          const gateW = this.mode === "triple" ? stage.gateWidth || 0.30 : 0.36;
+          const gateW = this.mode === "triple" || this.mode === "precision" ? stage.gateWidth || 0.30 : 0.36;
           const gateDist = Math.abs(plat.x);
           plat.beatDist = gateDist;
           plat.beatProximity = clamp(1 - gateDist / 0.85, 0, 1);
@@ -1774,7 +1994,7 @@
         }
       }
 
-      if (this.mode === "triple") {
+      if (this.isTripleMode()) {
         this.inBeatWindow =
           this.platforms[0].inBeatWindow ||
           this.platforms[1].inBeatWindow ||
@@ -1791,7 +2011,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "triple") {
+      if (this.mode === "precision") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.perfectCount >= 4) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || accuracy >= 60 || this.perfectCount >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "triple") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && ballast >= 50) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || accuracy >= 60 || ballast >= 35) {
@@ -1829,11 +2055,18 @@
         }
       }
 
+      const balanceAccuracy =
+        this.balanceSamples.length > 0
+          ? Math.round(this.balanceSamples.reduce((a, b) => a + b, 0) / this.balanceSamples.length)
+          : this.resonancePct;
+
       this.lastResult = {
         phaseId: this.phase.id,
         score: this.score,
         highestCombo: this.highestCombo,
         accuracy,
+        balanceAccuracy,
+        perfectCount: this.perfectCount,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -1883,8 +2116,10 @@
         objectives: Object.assign({}, this.objectives),
         obstacleStatus: this.getObstacleStatus(),
         depthBarriersCleared: this.obstacles.depthBarrier.clearedCount,
+        perfectCount: this.perfectCount,
+        pendulumBalances: this.nodes.map((n) => n.balancePct || 0),
         current:
-          this.mode === "current" || this.mode === "triple"
+          this.mode === "current" || this.mode === "triple" || this.mode === "precision"
             ? {
                 mode: this.current.mode,
                 pendingMode: this.current.pendingMode,
@@ -1924,7 +2159,7 @@
               id: p.id,
               matches: p.matches,
               requiredMatches:
-                this.mode === "triple"
+                this.mode === "triple" || this.mode === "precision"
                   ? p.id === 1
                     ? this.rules.requiredP1Matches
                     : p.id === 2

@@ -91,21 +91,22 @@
 
       if (isDouble) {
         const isTriple = this.engine.isTripleMode();
+        const isPrecision = this.engine.isPrecisionMode();
         const bridge1Y = Math.round(h * (isTriple ? (compact ? 0.14 : 0.12) : compact ? 0.17 : 0.15));
         const bridge2Y = Math.round(h * (isTriple ? (compact ? 0.24 : 0.22) : compact ? 0.31 : 0.29));
         const bridge3Y = Math.round(h * (compact ? 0.34 : 0.32));
         const railTop = Math.round(h * (isTriple ? (compact ? 0.46 : 0.44) : compact ? 0.45 : 0.43));
         const railBottom = Math.round(h - (compact ? 116 : 122));
         const railLen = Math.max(105, railBottom - railTop);
-        const railOffset = compact ? Math.min(w * 0.36, 148) : Math.min(w * 0.26, 245);
+        const railOffset = compact ? Math.min(w * 0.36, 148) : Math.min(w * 0.27, 255);
 
-        const hubY = railTop + railLen * 0.58;
+        const hubY = isPrecision ? railTop + railLen * 0.22 : railTop + railLen * 0.58;
         const hubRadius = isTriple ? (compact ? 17 : 20) : compact ? 20 : 24;
-        const needleLen = Math.min(railLen * 0.42, isTriple ? (compact ? 48 : 66) : compact ? 58 : 78);
+        const needleLen = Math.min(railLen * 0.42, isTriple ? (compact ? 46 : 62) : compact ? 58 : 78);
         const hubSpread = isTriple
           ? compact
             ? Math.min(w * 0.16, 62)
-            : Math.min(w * 0.10, 88)
+            : Math.min(w * 0.11, 96)
           : compact
             ? Math.min(w * 0.14, 54)
             : Math.min(w * 0.085, 76);
@@ -128,6 +129,17 @@
           bridges.push({ id: 3, y: bridge3Y, color: "#2dd4bf", glow: "#14b8a6", label: "P3" });
         }
 
+        const rails = isPrecision
+          ? [
+              { nodeId: 1, x: centerX - railOffset, topY: railTop + 42, bottomY: railBottom, color: "#38bdf8" },
+              { nodeId: 2, x: centerX, topY: railTop + 42, bottomY: railBottom, color: "#22d3ee" },
+              { nodeId: 3, x: centerX + railOffset, topY: railTop + 42, bottomY: railBottom, color: "#2dd4bf" }
+            ]
+          : [
+              { nodeId: 1, x: centerX - railOffset, topY: railTop, bottomY: railBottom, color: "#38bdf8" },
+              { nodeId: 2, x: centerX + railOffset, topY: railTop, bottomY: railBottom, color: "#2dd4bf" }
+            ];
+
         this.layout = {
           compact,
           isDouble: true,
@@ -139,12 +151,9 @@
           railTop,
           railBottom,
           railLen,
-          rails: [
-            { nodeId: 1, x: centerX - railOffset, topY: railTop, bottomY: railBottom, color: "#38bdf8" },
-            { nodeId: 2, x: centerX + railOffset, topY: railTop, bottomY: railBottom, color: "#2dd4bf" }
-          ],
+          rails,
           hubs,
-          hitRadius: compact ? 42 : 38
+          hitRadius: compact ? 40 : 36
         };
         return;
       }
@@ -270,7 +279,9 @@
       ctx.clearRect(0, 0, w, h);
 
       this.drawAbyssBackground(ctx, w, h, t);
-      if (this.engine.mode === "current" || this.engine.mode === "triple") {
+      if (this.engine.mode === "precision") {
+        this.drawMechanicalGears(ctx, w, h, t);
+      } else if (this.engine.mode === "current" || this.engine.mode === "triple") {
         this.drawCurrentStreams(ctx, w, h, t);
       } else {
         this.drawHydrothermalVents(ctx, w, h, t);
@@ -333,6 +344,37 @@
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
+    }
+
+    drawMechanicalGears(ctx, w, h, t) {
+      const gears = [
+        { x: w * 0.16, y: h * 0.72, r: 64, teeth: 10, speed: 0.35 },
+        { x: w * 0.28, y: h * 0.84, r: 44, teeth: 8, speed: -0.52 },
+        { x: w * 0.84, y: h * 0.74, r: 68, teeth: 12, speed: -0.30 }
+      ];
+      ctx.save();
+      gears.forEach((g) => {
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(t * g.speed);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, g.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, g.r * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < g.teeth; i++) {
+          const ang = (i / g.teeth) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * g.r, Math.sin(ang) * g.r);
+          ctx.lineTo(Math.cos(ang) * (g.r + 10), Math.sin(ang) * (g.r + 10));
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
       ctx.restore();
     }
 
@@ -1009,7 +1051,9 @@
       lay.rails.forEach((rail, idx) => {
         const node = eng.nodes[idx];
         const target = isDouble
-          ? eng.getCurrentStage(idx + 1).target
+          ? eng.isPrecisionMode() || eng.isTripleMode()
+            ? eng.getCurrentStage(idx + 1).target
+            : eng.getCurrentStage(idx + 1).target
           : idx === 0
             ? eng.getCurrentStage().target1
             : eng.getCurrentStage().target2;
@@ -1141,9 +1185,11 @@
         ctx.font = "700 11px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         const caption = isDouble
-          ? node.inZone
-            ? `W${node.id} → P${node.id} LOCKED`
-            : `W${node.id} (P${node.id})`
+          ? eng.isPrecisionMode()
+            ? `${node.label} (${node.weightTag}) · ${node.balancePct}%`
+            : node.inZone
+              ? `W${node.id} → P${node.id} LOCKED`
+              : `W${node.id} (P${node.id})`
           : node.inZone
             ? `WEIGHT ${node.id} · LOCKED`
             : `WEIGHT ${node.id}`;

@@ -376,7 +376,63 @@
         ]
       }
     },
-    { id: "L2P7", level: 2, phase: 7, name: "Sunken Turbine", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P8" },
+    // Level 2 – Phase 7 (Pendulum Precision)
+    {
+      id: "L2P7",
+      level: 2,
+      phase: 7,
+      name: "Pendulum Precision",
+      difficulty: "Hard",
+      category: "Advanced Pendulum Control",
+      environment: "Abyssal Mechanical Chamber",
+      implemented: true,
+      mode: "precision",
+      unlockedByDefault: true,
+      nextPhaseId: "L2P8",
+      briefing: {
+        description:
+          "Master three independent pendulums of Low, Medium, and Heavy mass inside the Abyssal Mechanical Chamber. Balance all three pendulums and land Perfect synchronizations across 15 matches.",
+        steps: [
+          "Drag W1 (Low mass, fast), W2 (Medium), and W3 (Heavy, momentum) into their target ranges.",
+          "Keep all three pendulums balanced while syncing P1 (3×), P2 (3×), and P3 (3×).",
+          "Land Perfect (+50) or Good (+0) synchronizations to complete 15 matches in 140s."
+        ]
+      },
+      rules: {
+        durationSeconds: 140,
+        requiredMatches: 15,
+        requiredP1Matches: 3,
+        requiredP2Matches: 3,
+        requiredP3Matches: 3,
+        basePoints: 100,
+        perfectBonus: 50,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        currentWarningDuration: 2.0,
+        currentSwitchInterval: 11.0,
+        initialWeights: { node1: 0.30, node2: 0.72, node3: 0.20 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.6, response: 18, minPos: 0.24, maxPos: 0.76, weightTag: "LIGHT" },
+          { id: 2, label: "W2", mass: 1.0, response: 10, minPos: 0.14, maxPos: 0.86, weightTag: "MED" },
+          { id: 3, label: "W3", mass: 1.65, response: 5.5, minPos: 0.06, maxPos: 0.94, weightTag: "HEAVY" }
+        ],
+        stagesP1: [
+          { target: 0.50, platformFreq: 0.48, gateWidth: 0.36, currentScale: 0.08, label: "Gear P1-I" },
+          { target: 0.34, platformFreq: 0.54, gateWidth: 0.36, currentScale: 0.08, label: "Gear P1-II" },
+          { target: 0.66, platformFreq: 0.52, gateWidth: 0.36, currentScale: 0.08, label: "Gear P1-III" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.14, label: "Gear P2-I" },
+          { target: 0.68, platformFreq: 0.62, gateWidth: 0.30, currentScale: 0.14, label: "Gear P2-II" },
+          { target: 0.46, platformFreq: 0.60, gateWidth: 0.30, currentScale: 0.14, label: "Gear P2-III" }
+        ],
+        stagesP3: [
+          { target: 0.74, platformFreq: 0.52, gateWidth: 0.26, currentScale: 0.20, label: "Gear P3-I" },
+          { target: 0.28, platformFreq: 0.66, gateWidth: 0.26, currentScale: 0.20, label: "Gear P3-II" },
+          { target: 0.54, platformFreq: 0.58, gateWidth: 0.26, currentScale: 0.20, label: "Gear P3-III" }
+        ]
+      }
+    },
     { id: "L2P8", level: 2, phase: 8, name: "Riptide Resonance", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P9" },
     // Level 3 (Phases 9..12)
     { id: "L3P9", level: 3, phase: 9, name: "Kelp Canopy Beat", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P10" },
