@@ -433,7 +433,66 @@
         ]
       }
     },
-    { id: "L2P8", level: 2, phase: 8, name: "Riptide Resonance", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P9" },
+    // Level 2 – Phase 8 (Multi-Tempo Synchronization)
+    {
+      id: "L2P8",
+      level: 2,
+      phase: 8,
+      name: "Multi-Tempo Synchronization",
+      difficulty: "Hard",
+      category: "Advanced Rhythm Management",
+      environment: "Abyssal Resonance Chamber",
+      implemented: true,
+      mode: "multitempo",
+      unlockedByDefault: true,
+      nextPhaseId: "L3P9",
+      briefing: {
+        description:
+          "Three platforms operate at Slow, Medium, and Fast tempos inside the Abyssal Resonance Chamber. Balance all three pendulums, adapt to dynamic tempo countdowns, and chain simultaneous synchronizations.",
+        steps: [
+          "Sync P1 (Slow, 4×), P2 (Medium, 4×), and P3 (Fast, 4×) using W1, W2, and W3.",
+          "Chain rapid platform syncs within 2.5s to score +300 Simultaneous Sequences (3×).",
+          "Complete 18 total matches within 150s to unlock Level 3."
+        ]
+      },
+      rules: {
+        durationSeconds: 150,
+        requiredMatches: 18,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredSimultaneous: 3,
+        simultaneousWindowSec: 2.5,
+        basePoints: 100,
+        perfectBonus: 50,
+        simultaneousBonus: 300,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        tempoWarningDuration: 2.0,
+        tempoSwitchInterval: 12.0,
+        initialWeights: { node1: 0.28, node2: 0.72, node3: 0.22 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.7, response: 16, minPos: 0.18, maxPos: 0.82, weightTag: "SLOW" },
+          { id: 2, label: "W2", mass: 1.0, response: 11, minPos: 0.12, maxPos: 0.88, weightTag: "MED" },
+          { id: 3, label: "W3", mass: 1.35, response: 7.5, minPos: 0.06, maxPos: 0.94, weightTag: "FAST" }
+        ],
+        stagesP1: [
+          { target: 0.48, platformFreq: 0.40, gateWidth: 0.38, currentScale: 0.06, tempoTag: "SLOW", label: "Slow Pulse I" },
+          { target: 0.64, platformFreq: 0.44, gateWidth: 0.38, currentScale: 0.06, tempoTag: "SLOW", label: "Slow Pulse II" },
+          { target: 0.34, platformFreq: 0.42, gateWidth: 0.38, currentScale: 0.06, tempoTag: "SLOW", label: "Slow Pulse III" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.56, gateWidth: 0.30, currentScale: 0.12, tempoTag: "MED", label: "Med Flow I" },
+          { target: 0.66, platformFreq: 0.62, gateWidth: 0.30, currentScale: 0.12, tempoTag: "MED", label: "Med Flow II" },
+          { target: 0.48, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.12, tempoTag: "MED", label: "Med Flow III" }
+        ],
+        stagesP3: [
+          { target: 0.72, platformFreq: 0.72, gateWidth: 0.24, currentScale: 0.18, tempoTag: "FAST", label: "Fast Surge I" },
+          { target: 0.28, platformFreq: 0.78, gateWidth: 0.24, currentScale: 0.18, tempoTag: "FAST", label: "Fast Surge II" },
+          { target: 0.54, platformFreq: 0.74, gateWidth: 0.24, currentScale: 0.18, tempoTag: "FAST", label: "Fast Surge III" }
+        ]
+      }
+    },
     // Level 3 (Phases 9..12)
     { id: "L3P9", level: 3, phase: 9, name: "Kelp Canopy Beat", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P10" },
     { id: "L3P10", level: 3, phase: 10, name: "Thermal Eddy", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P11" },

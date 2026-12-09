@@ -732,6 +732,21 @@
       if (eng.mode === "current" || eng.mode === "triple") {
         this.drawPhase5CurrentIndicator(ctx, t);
       }
+
+      // Phase 8 Multi-Tempo Countdown Warning
+      if (eng.mode === "multitempo" && eng.multiTempo && eng.multiTempo.pendingMode) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.save();
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `⚠ TEMPO SHIFT TO ${eng.multiTempo.pendingMode.toUpperCase()} IN ${eng.multiTempo.warningTimer.toFixed(1)}s`,
+          lay.centerX,
+          lay.bridges[lay.bridges.length - 1].y + 30
+        );
+        ctx.restore();
+      }
     }
 
     drawPhase5CurrentIndicator(ctx, t) {

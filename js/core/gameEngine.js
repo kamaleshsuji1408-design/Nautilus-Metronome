@@ -43,16 +43,21 @@
         this.mode === "obstacle" ||
         this.mode === "current" ||
         this.mode === "triple" ||
-        this.mode === "precision"
+        this.mode === "precision" ||
+        this.mode === "multitempo"
       );
     }
 
     isTripleMode() {
-      return this.mode === "triple" || this.mode === "precision";
+      return this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo";
     }
 
     isPrecisionMode() {
-      return this.mode === "precision";
+      return this.mode === "precision" || this.mode === "multitempo";
+    }
+
+    isMultiTempoMode() {
+      return this.mode === "multitempo";
     }
 
     setPhase(phaseConfig) {
@@ -133,6 +138,16 @@
       };
       this.perfectCount = 0;
       this.balanceSamples = [];
+      this.multiTempo = {
+        mode: "slow", // slow | medium | fast
+        pendingMode: null,
+        warningTimer: 0,
+        switchTimer: 0,
+        tempoScale: 0.92,
+        simultaneousCount: 0,
+        recentSyncTime: -99,
+        recentSyncPlat: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -192,7 +207,15 @@
         ];
       }
 
-      if (this.isPrecisionMode()) {
+      if (this.isMultiTempoMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          simultaneous3: false,
+          completeMatches: false
+        };
+      } else if (this.isPrecisionMode()) {
         this.objectives = {
           p1Matches3: false,
           p2Matches3: false,
@@ -336,7 +359,7 @@
     }
 
     getCurrentStage(platformId) {
-      if (this.mode === "triple" || this.mode === "precision") {
+      if (this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo") {
         const list =
           platformId === 3
             ? this.rules.stagesP3
@@ -463,7 +486,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isPrecisionMode()) {
+      if (this.isMultiTempoMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          simultaneous3: false,
+          completeMatches: false
+        };
+      } else if (this.isPrecisionMode()) {
         const delta = Math.abs(clamped - node.targetPos);
         if (delta < 0.0005) return;
         node.targetPos = clamped;
@@ -500,7 +531,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isPrecisionMode()) {
+        if (this.isMultiTempoMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          simultaneous3: false,
+          completeMatches: false
+        };
+      } else if (this.isPrecisionMode()) {
           let sumPct = 0;
           for (let i = 0; i < 3; i++) {
             const node = this.nodes[i];
@@ -659,7 +698,16 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "precision") {
+      if (this.mode === "multitempo") {
+        return this.triggerMultiTempoSync(platformId || this.pickSmartPlatformId());
+      }
+      if (this.mode === "multitempo") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.multiTempo.simultaneousCount >= 3) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || accuracy >= 60 || this.multiTempo.simultaneousCount >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "precision") {
         return this.triggerPrecisionSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "triple") {
@@ -1220,6 +1268,159 @@
 
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    triggerMultiTempoSync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `P${plat.id} MISS!`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: !plat.cadenceLocked
+            ? `Align W${plat.id} for Platform ${plat.id} (${stage.tempoTag})!`
+            : `Off-beat on Platform ${plat.id}! Combo reset.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const hitAccPct = Math.round(55 + 45 * precision);
+      this.accuracySamples.push(hitAccPct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      this.cameraPulse.impulse = 1.0;
+
+      let simBonus = 0;
+      let simTag = "";
+      if (
+        this.multiTempo.recentSyncPlat !== 0 &&
+        this.multiTempo.recentSyncPlat !== plat.id &&
+        this.elapsedPlaying - this.multiTempo.recentSyncTime <= this.rules.simultaneousWindowSec
+      ) {
+        simBonus = this.rules.simultaneousBonus;
+        this.multiTempo.simultaneousCount += 1;
+        simTag = ` · SIMULTANEOUS +${simBonus}!`;
+        if (this.multiTempo.simultaneousCount >= this.rules.requiredSimultaneous && !this.objectives.simultaneous3) {
+          this.objectives.simultaneous3 = true;
+          this.emit("objective", { key: "simultaneous3" });
+        }
+      }
+      this.multiTempo.recentSyncTime = this.elapsedPlaying;
+      this.multiTempo.recentSyncPlat = plat.id;
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + simBonus;
+      this.score += points;
+
+      if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.p1Matches4) {
+        this.objectives.p1Matches4 = true;
+        this.emit("objective", { key: "p1Matches4" });
+      }
+      if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.p2Matches4) {
+        this.objectives.p2Matches4 = true;
+        this.emit("objective", { key: "p2Matches4" });
+      }
+      if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.p3Matches4) {
+        this.objectives.p3Matches4 = true;
+        this.emit("objective", { key: "p3Matches4" });
+      }
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "GOOD";
+      this.floatingTexts.push({
+        text: `P${plat.id} ${tag} +${points}${simTag}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: simBonus > 0 ? "#e879f9" : isPerfect ? "#fbbf24" : "#34d399"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `P${plat.id} ${tag}! +${points} pts${simTag}`
+      });
+
+      const allComplete =
+        this.matchesCompleted >= this.rules.requiredMatches &&
+        this.objectives.p1Matches4 &&
+        this.objectives.p2Matches4 &&
+        this.objectives.p3Matches4 &&
+        this.objectives.simultaneous3;
+
+      if (allComplete) {
+        this.objectives.completeMatches = true;
+        this.state = "completing";
+        this.completingTimer = 0.85;
+        this.emit("objective", { key: "completeMatches" });
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    updateMultiTempoScheduler(dt) {
+      if (this.ballastEnergy < 25) {
+        this.ballastEnergy = Math.min(25, this.ballastEnergy + dt * 2.0);
+      }
+      if (this.multiTempo.pendingMode) {
+        this.multiTempo.warningTimer -= dt;
+        if (this.multiTempo.warningTimer <= 0) {
+          const next = this.multiTempo.pendingMode;
+          this.multiTempo.pendingMode = null;
+          this.multiTempo.warningTimer = 0;
+          this.multiTempo.mode = next;
+          this.multiTempo.tempoScale = next === "fast" ? 1.22 : next === "medium" ? 1.06 : 0.92;
+          this.emit("feedback", { kind: "success", message: `TEMPO SHIFT: ${next.toUpperCase()} MODE ACTIVE!` });
+          this.emit("stateChange", this.getSnapshot());
+        }
+        return;
+      }
+
+      this.multiTempo.switchTimer += dt;
+      if (this.multiTempo.switchTimer >= this.rules.tempoSwitchInterval - this.rules.tempoWarningDuration) {
+        this.multiTempo.switchTimer = 0;
+        const order = ["slow", "medium", "fast"];
+        const next = order[(order.indexOf(this.multiTempo.mode) + 1) % order.length];
+        this.multiTempo.pendingMode = next;
+        this.multiTempo.warningTimer = this.rules.tempoWarningDuration;
+        this.sound.playTempoWarning();
+        this.effects.push({ type: "tempoWarn", life: 1, maxLife: 0.85, target: 0 });
+        this.emit("feedback", { kind: "warn", message: `⚠ TEMPO SHIFT INCOMING — ${next.toUpperCase()}!` });
+      }
     }
 
     triggerPrecisionSync(platformId) {
@@ -1850,9 +2051,19 @@
         this.updateObstacles(dt);
       } else if (this.mode === "current" || this.mode === "triple" || this.mode === "precision") {
         this.updateCurrentScheduler(dt);
+      } else if (this.mode === "multitempo") {
+        this.updateMultiTempoScheduler(dt);
       }
 
-      if (this.isPrecisionMode()) {
+      if (this.isMultiTempoMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          simultaneous3: false,
+          completeMatches: false
+        };
+      } else if (this.isPrecisionMode()) {
         let moved = false;
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
@@ -1946,11 +2157,12 @@
         const stage = this.getCurrentStage(plat.id);
 
         const prevPhase = plat.phase;
-        if (this.mode === "current" || this.mode === "triple" || this.mode === "precision") {
-          const curScale = this.mode === "triple" || this.mode === "precision" ? stage.currentScale || 0.14 : 0.22;
+        if (this.mode === "current" || this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo") {
+          const curScale = this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" ? stage.currentScale || 0.14 : 0.22;
+          const tScale = this.mode === "multitempo" ? this.multiTempo.tempoScale : 1.0;
           const velocityDir = Math.cos(plat.phase * Math.PI * 2) >= 0 ? 1 : -1;
           const currentMod = 1 + 0.14 * this.current.smoothStrength * this.current.smoothDirection * velocityDir;
-          plat.phase += stage.platformFreq * currentMod * dt;
+          plat.phase += stage.platformFreq * tScale * currentMod * dt;
           const currentPush = this.current.smoothDirection * this.current.smoothStrength * curScale;
           const prevX = plat.x;
           plat.x = clamp(Math.sin(plat.phase * Math.PI * 2) * 0.84 + currentPush, -0.95, 0.95);
@@ -2011,7 +2223,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "precision") {
+      if (this.mode === "multitempo") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.multiTempo.simultaneousCount >= 3) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || accuracy >= 60 || this.multiTempo.simultaneousCount >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "precision") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || accuracy >= 60 || this.perfectCount >= 2) {
@@ -2067,6 +2285,7 @@
         accuracy,
         balanceAccuracy,
         perfectCount: this.perfectCount,
+        simultaneousCount: this.multiTempo.simultaneousCount,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -2118,6 +2337,14 @@
         depthBarriersCleared: this.obstacles.depthBarrier.clearedCount,
         perfectCount: this.perfectCount,
         pendulumBalances: this.nodes.map((n) => n.balancePct || 0),
+        multiTempo: this.isMultiTempoMode()
+          ? {
+              mode: this.multiTempo.mode,
+              pendingMode: this.multiTempo.pendingMode,
+              warningTimer: this.multiTempo.warningTimer,
+              simultaneousCount: this.multiTempo.simultaneousCount
+            }
+          : null,
         current:
           this.mode === "current" || this.mode === "triple" || this.mode === "precision"
             ? {
