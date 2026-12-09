@@ -90,17 +90,43 @@
       const bridgeHalfW = Math.min(w * (compact ? 0.36 : 0.30), 270);
 
       if (isDouble) {
-        const bridge1Y = Math.round(h * (compact ? 0.17 : 0.15));
-        const bridge2Y = Math.round(h * (compact ? 0.31 : 0.29));
-        const railTop = Math.round(h * (compact ? 0.45 : 0.43));
+        const isTriple = this.engine.isTripleMode();
+        const bridge1Y = Math.round(h * (isTriple ? (compact ? 0.14 : 0.12) : compact ? 0.17 : 0.15));
+        const bridge2Y = Math.round(h * (isTriple ? (compact ? 0.24 : 0.22) : compact ? 0.31 : 0.29));
+        const bridge3Y = Math.round(h * (compact ? 0.34 : 0.32));
+        const railTop = Math.round(h * (isTriple ? (compact ? 0.46 : 0.44) : compact ? 0.45 : 0.43));
         const railBottom = Math.round(h - (compact ? 116 : 122));
-        const railLen = Math.max(110, railBottom - railTop);
-        const railOffset = compact ? Math.min(w * 0.35, 145) : Math.min(w * 0.25, 235);
+        const railLen = Math.max(105, railBottom - railTop);
+        const railOffset = compact ? Math.min(w * 0.36, 148) : Math.min(w * 0.26, 245);
 
         const hubY = railTop + railLen * 0.58;
-        const hubRadius = compact ? 20 : 24;
-        const needleLen = Math.min(railLen * 0.44, compact ? 58 : 78);
-        const hubSpread = compact ? Math.min(w * 0.14, 54) : Math.min(w * 0.085, 76);
+        const hubRadius = isTriple ? (compact ? 17 : 20) : compact ? 20 : 24;
+        const needleLen = Math.min(railLen * 0.42, isTriple ? (compact ? 48 : 66) : compact ? 58 : 78);
+        const hubSpread = isTriple
+          ? compact
+            ? Math.min(w * 0.16, 62)
+            : Math.min(w * 0.10, 88)
+          : compact
+            ? Math.min(w * 0.14, 54)
+            : Math.min(w * 0.085, 76);
+
+        const bridges = [
+          { id: 1, y: bridge1Y, color: "#38bdf8", glow: "#00e5ff", label: "P1" },
+          { id: 2, y: bridge2Y, color: "#22d3ee", glow: "#06b6d4", label: "P2" }
+        ];
+        const hubs = isTriple
+          ? [
+              { id: 1, x: centerX - hubSpread, y: hubY, r: hubRadius, needleLen, color: "#38bdf8" },
+              { id: 2, x: centerX, y: hubY, r: hubRadius, needleLen, color: "#22d3ee" },
+              { id: 3, x: centerX + hubSpread, y: hubY, r: hubRadius, needleLen, color: "#2dd4bf" }
+            ]
+          : [
+              { id: 1, x: centerX - hubSpread, y: hubY, r: hubRadius, needleLen, color: "#38bdf8" },
+              { id: 2, x: centerX + hubSpread, y: hubY, r: hubRadius, needleLen, color: "#2dd4bf" }
+            ];
+        if (isTriple) {
+          bridges.push({ id: 3, y: bridge3Y, color: "#2dd4bf", glow: "#14b8a6", label: "P3" });
+        }
 
         this.layout = {
           compact,
@@ -109,10 +135,7 @@
           bridgeHalfW,
           bridgeLeft: centerX - bridgeHalfW,
           bridgeRight: centerX + bridgeHalfW,
-          bridges: [
-            { id: 1, y: bridge1Y, color: "#38bdf8", glow: "#00e5ff", label: "P1" },
-            { id: 2, y: bridge2Y, color: "#2dd4bf", glow: "#22d3ee", label: "P2" }
-          ],
+          bridges,
           railTop,
           railBottom,
           railLen,
@@ -120,10 +143,7 @@
             { nodeId: 1, x: centerX - railOffset, topY: railTop, bottomY: railBottom, color: "#38bdf8" },
             { nodeId: 2, x: centerX + railOffset, topY: railTop, bottomY: railBottom, color: "#2dd4bf" }
           ],
-          hubs: [
-            { id: 1, x: centerX - hubSpread, y: hubY, r: hubRadius, needleLen, color: "#38bdf8" },
-            { id: 2, x: centerX + hubSpread, y: hubY, r: hubRadius, needleLen, color: "#2dd4bf" }
-          ],
+          hubs,
           hitRadius: compact ? 42 : 38
         };
         return;
@@ -250,7 +270,7 @@
       ctx.clearRect(0, 0, w, h);
 
       this.drawAbyssBackground(ctx, w, h, t);
-      if (this.engine.mode === "current") {
+      if (this.engine.mode === "current" || this.engine.mode === "triple") {
         this.drawCurrentStreams(ctx, w, h, t);
       } else {
         this.drawHydrothermalVents(ctx, w, h, t);
@@ -281,7 +301,7 @@
 
     drawAbyssBackground(ctx, w, h, t) {
       const isDanger = this.engine.mode === "obstacle";
-      const isCurrentZone = this.engine.mode === "current";
+      const isCurrentZone = this.engine.mode === "current" || this.engine.mode === "triple";
       const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
       if (isCurrentZone) {
         bgGrad.addColorStop(0, "#020b26");
@@ -666,8 +686,8 @@
         this.drawPhase4Obstacles(ctx, t);
       }
 
-      // Phase 5 Current Direction Banner & Shift Warning
-      if (eng.mode === "current") {
+      // Phase 5 & 6 Current Direction Banner & Shift Warning
+      if (eng.mode === "current" || eng.mode === "triple") {
         this.drawPhase5CurrentIndicator(ctx, t);
       }
     }
@@ -676,7 +696,7 @@
       const lay = this.getLayout();
       const eng = this.engine;
       const cur = eng.current;
-      const b2 = lay.bridges[1];
+      const b2 = lay.bridges[lay.bridges.length - 1];
 
       if (cur.pendingMode) {
         const pulse = 0.55 + 0.45 * Math.sin(t * 20);

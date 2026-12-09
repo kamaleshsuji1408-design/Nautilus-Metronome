@@ -51,6 +51,7 @@
           <div class="plat-mini-row">
             <span class="plat-pill p1" id="hud-p1-progress">P1 0/3</span>
             <span class="plat-pill p2" id="hud-p2-progress">P2 0/3</span>
+            <span class="plat-pill p3 hidden" id="hud-p3-progress">P3 0/4</span>
           </div>
         </div>
 
@@ -137,7 +138,7 @@
           <span class="sync-hint" id="sync-btn-hint">Drag blue nodes to target bands</span>
         </button>
 
-        <!-- Dual-platform Sync Buttons (Phase 2) -->
+        <!-- Dual/Triple-platform Sync Buttons (Phases 2-6) -->
         <div class="dual-sync-group hidden" id="dual-sync-group">
           <button type="button" class="btn-sync btn-sync-p1" id="btn-sync-p1" disabled>
             <span class="sync-label" id="sync-p1-label">SYNC P1</span>
@@ -146,6 +147,10 @@
           <button type="button" class="btn-sync btn-sync-p2" id="btn-sync-p2" disabled>
             <span class="sync-label" id="sync-p2-label">SYNC P2</span>
             <span class="sync-hint" id="sync-p2-hint">W2 · Key D / 2</span>
+          </button>
+          <button type="button" class="btn-sync btn-sync-p3 hidden" id="btn-sync-p3" disabled>
+            <span class="sync-label" id="sync-p3-label">SYNC P3</span>
+            <span class="sync-hint" id="sync-p3-hint">W1+W2 · Key 3</span>
           </button>
         </div>
       </div>
@@ -238,6 +243,22 @@
             <div class="stat-box hidden" id="stat-challenges-box">
               <span class="stat-label">CURRENT CHALLENGES</span>
               <span class="stat-value" id="stat-challenges">0</span>
+            </div>
+            <div class="stat-box hidden" id="stat-p1-box">
+              <span class="stat-label">P1 SYNCS</span>
+              <span class="stat-value" id="stat-p1">0</span>
+            </div>
+            <div class="stat-box hidden" id="stat-p2-box">
+              <span class="stat-label">P2 SYNCS</span>
+              <span class="stat-value" id="stat-p2">0</span>
+            </div>
+            <div class="stat-box hidden" id="stat-p3-box">
+              <span class="stat-label">P3 SYNCS</span>
+              <span class="stat-value" id="stat-p3">0</span>
+            </div>
+            <div class="stat-box hidden" id="stat-seq-box">
+              <span class="stat-label">SEQUENCES</span>
+              <span class="stat-value" id="stat-seq">0</span>
             </div>
             <div class="stat-box" id="stat-matches-box">
               <span class="stat-label">TOTAL MATCHES</span>

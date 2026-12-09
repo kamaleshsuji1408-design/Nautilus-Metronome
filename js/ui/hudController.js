@@ -34,6 +34,7 @@
         platCard: document.getElementById("hud-plat-card"),
         p1Progress: document.getElementById("hud-p1-progress"),
         p2Progress: document.getElementById("hud-p2-progress"),
+        p3Progress: document.getElementById("hud-p3-progress"),
 
         matches: document.getElementById("hud-matches"),
         progressTrack: document.getElementById("progress-track"),
@@ -71,6 +72,9 @@
         btnSyncP2: document.getElementById("btn-sync-p2"),
         syncP2Label: document.getElementById("sync-p2-label"),
         syncP2Hint: document.getElementById("sync-p2-hint"),
+        btnSyncP3: document.getElementById("btn-sync-p3"),
+        syncP3Label: document.getElementById("sync-p3-label"),
+        syncP3Hint: document.getElementById("sync-p3-hint"),
 
         overlayMenu: document.getElementById("overlay-menu"),
         menuPhaseCards: document.getElementById("menu-phase-cards"),
@@ -106,6 +110,14 @@
         statBallast: document.getElementById("stat-ballast"),
         statChallengesBox: document.getElementById("stat-challenges-box"),
         statChallenges: document.getElementById("stat-challenges"),
+        statP1Box: document.getElementById("stat-p1-box"),
+        statP1: document.getElementById("stat-p1"),
+        statP2Box: document.getElementById("stat-p2-box"),
+        statP2: document.getElementById("stat-p2"),
+        statP3Box: document.getElementById("stat-p3-box"),
+        statP3: document.getElementById("stat-p3"),
+        statSeqBox: document.getElementById("stat-seq-box"),
+        statSeq: document.getElementById("stat-seq"),
         statMatchesBox: document.getElementById("stat-matches-box"),
         statMatches: document.getElementById("stat-matches"),
         statTime: document.getElementById("stat-time"),
@@ -195,6 +207,10 @@
         blurSelf(e);
         this.engine.triggerSync(2);
       });
+      this.el.btnSyncP3.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.triggerSync(3);
+      });
 
       this.el.btnNextPhase.addEventListener("click", (e) => {
         blurSelf(e);
@@ -248,24 +264,28 @@
         phase.mode === "double" ||
         phase.mode === "tempo" ||
         phase.mode === "obstacle" ||
-        phase.mode === "current";
+        phase.mode === "current" ||
+        phase.mode === "triple";
       const isTempo = phase.mode === "tempo";
       const isObstacle = phase.mode === "obstacle";
       const isCurrent = phase.mode === "current";
+      const isTriple = phase.mode === "triple";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
 
-      // Toggle Phase 2 / 3 / 4 / 5 HUD elements
+      // Toggle Phase 2 / 3 / 4 / 5 / 6 HUD elements
       this.el.platCard.classList.toggle("hidden", !isDual);
+      this.el.p3Progress.classList.toggle("hidden", !isTriple);
       this.el.resourceCard.classList.toggle("hidden", !isDual);
-      this.el.resourceLabel.textContent = isObstacle || isCurrent ? "BALLAST" : "ENERGY";
+      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple ? "BALLAST" : "ENERGY";
       this.el.tempoCard.classList.toggle("hidden", !isTempo);
       this.el.obstacleCard.classList.toggle("hidden", !isObstacle);
-      this.el.currentCard.classList.toggle("hidden", !isCurrent);
-      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent));
+      this.el.currentCard.classList.toggle("hidden", !(isCurrent || isTriple));
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple));
       this.el.btnSync.classList.toggle("hidden", isDual);
       this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
+      this.el.btnSyncP3.classList.toggle("hidden", !isTriple);
 
       // Rebuild progress pips
       const req = phase.rules.requiredMatches;
@@ -279,7 +299,15 @@
 
       // Build dynamic objectives list
       let objDefs;
-      if (isCurrent) {
+      if (isTriple) {
+        objDefs = [
+          { key: "p1Matches4", label: "1. Sync Platform 1", countId: "obj-p1-count", max: 4 },
+          { key: "p2Matches4", label: "2. Sync Platform 2", countId: "obj-p2-count", max: 4 },
+          { key: "p3Matches4", label: "3. Sync Platform 3", countId: "obj-p3-count", max: 4 },
+          { key: "sequences3", label: "4. Triple sequences", countId: "obj-seq-count", max: 3 },
+          { key: "completeMatches", label: "5. Complete 21 matches", countId: "obj-match-count", max: 21 }
+        ];
+      } else if (isCurrent) {
         objDefs = [
           { key: "p1Calm3", label: "1. P1 under calm current", countId: "obj-p1c-count", max: 3 },
           { key: "p2Changing3", label: "2. P2 changing currents", countId: "obj-p2c-count", max: 3 },
@@ -360,7 +388,7 @@
       playablePhases.forEach((p) => {
         const rec = progress.completedPhases[p.id];
         const card = document.createElement("div");
-        card.className = p.id === "L2P5" ? "phase-select-card featured" : "phase-select-card";
+        card.className = p.id === "L2P6" ? "phase-select-card featured" : "phase-select-card";
 
         const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
         const statsLine = rec
@@ -464,10 +492,12 @@
         snap.mode === "double" ||
         snap.mode === "tempo" ||
         snap.mode === "obstacle" ||
-        snap.mode === "current";
+        snap.mode === "current" ||
+        snap.mode === "triple";
       const isTempo = snap.mode === "tempo";
       const isObstacle = snap.mode === "obstacle";
       const isCurrent = snap.mode === "current";
+      const isTriple = snap.mode === "triple";
 
       // Timer
       this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
@@ -483,7 +513,7 @@
 
       // Resource Indicator & Platform counters (Phase 2, 3, 4, 5)
       if (isDual) {
-        const energyVal = isObstacle || isCurrent ? snap.ballastEnergy : snap.resourceEnergy;
+        const energyVal = isObstacle || isCurrent || isTriple ? snap.ballastEnergy : snap.resourceEnergy;
         this.el.energy.textContent = `${energyVal}%`;
         this.el.resourceCard.classList.toggle("low", energyVal <= 30);
 
@@ -517,6 +547,11 @@
                 ? snap.objectives.p2Clean3
                 : p2.matches >= p2.requiredMatches
         );
+        if (isTriple && snap.platforms[2]) {
+          const p3 = snap.platforms[2];
+          this.el.p3Progress.textContent = `P3 ${p3.matches}/${p3.requiredMatches}`;
+          this.el.p3Progress.classList.toggle("done", p3.matches >= p3.requiredMatches);
+        }
       }
 
       // Phase 3 Tempo Mode & Accuracy HUD
@@ -533,8 +568,8 @@
         }
       }
 
-      // Phase 5 Current Direction & Strength HUD
-      if (isCurrent && snap.current) {
+      // Phase 5 & 6 Current Direction & Strength HUD
+      if ((isCurrent || isTriple) && snap.current) {
         const cur = snap.current;
         this.el.currentCard.classList.remove("left", "right", "shifting");
         if (cur.pendingMode) {
@@ -555,7 +590,7 @@
         }
       }
 
-      if (isTempo || isObstacle || isCurrent) {
+      if (isTempo || isObstacle || isCurrent || isTriple) {
         this.el.accuracyText.textContent = snap.hasAccuracySample ? `${snap.accuracy}%` : "--%";
       }
 
@@ -582,7 +617,16 @@
       const matchCountEl = document.getElementById("obj-match-count");
       if (matchCountEl) matchCountEl.textContent = String(Math.min(snap.matchesCompleted, snap.requiredMatches));
 
-      if (isCurrent && snap.current) {
+      if (isTriple && snap.tripleSeq) {
+        const p1c = document.getElementById("obj-p1-count");
+        const p2c = document.getElementById("obj-p2-count");
+        const p3c = document.getElementById("obj-p3-count");
+        const sqc = document.getElementById("obj-seq-count");
+        if (p1c) p1c.textContent = String(Math.min(snap.platforms[0].matches, 4));
+        if (p2c) p2c.textContent = String(Math.min(snap.platforms[1].matches, 4));
+        if (p3c) p3c.textContent = String(Math.min(snap.platforms[2].matches, 4));
+        if (sqc) sqc.textContent = String(Math.min(snap.tripleSeq.sequencesCompleted, 3));
+      } else if (isCurrent && snap.current) {
         const p1c = document.getElementById("obj-p1c-count");
         const p2c = document.getElementById("obj-p2c-count");
         const lr = document.getElementById("obj-lr-count");
@@ -631,6 +675,9 @@
       if (isDual) {
         this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
         this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
+        if (isTriple && snap.platforms[2]) {
+          this.updateDualSyncButton(this.el.btnSyncP3, this.el.syncP3Label, this.el.syncP3Hint, snap.platforms[2], canSync, "Key 3");
+        }
       } else {
         this.el.btnSync.disabled = !canSync;
         this.el.btnSync.classList.toggle("ready-cadence", canSync && snap.cadenceLocked && !snap.inBeatWindow);
@@ -677,6 +724,7 @@
       const isTempo = phase.mode === "tempo";
       const isObstacle = phase.mode === "obstacle";
       const isCurrent = phase.mode === "current";
+      const isTriple = phase.mode === "triple";
 
       if (isObstacle) {
         this.el.completeTitle.textContent = "LEVEL 1 COMPLETED!";
@@ -695,10 +743,14 @@
       this.el.statAccuracyBox.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent));
       this.el.statBallastBox.classList.toggle("hidden", !(isObstacle || isCurrent));
       this.el.statChallengesBox.classList.toggle("hidden", !isCurrent);
-      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent);
+      this.el.statP1Box.classList.toggle("hidden", !isTriple);
+      this.el.statP2Box.classList.toggle("hidden", !isTriple);
+      this.el.statP3Box.classList.toggle("hidden", !isTriple);
+      this.el.statSeqBox.classList.toggle("hidden", !isTriple);
+      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple);
 
       this.el.completeStatsGrid.classList.remove("stats-grid-4", "stats-grid-5", "stats-grid-6");
-      if (isCurrent) {
+      if (isCurrent || isTriple) {
         this.el.completeStatsGrid.classList.add("stats-grid-6");
       } else if (isTempo || isObstacle) {
         this.el.completeStatsGrid.classList.add("stats-grid-5");
@@ -714,6 +766,12 @@
       }
       if (isCurrent) {
         this.el.statChallenges.textContent = String(result.challengesCompleted || 0);
+      }
+      if (isTriple) {
+        this.el.statP1.textContent = String(result.p1Matches || 0);
+        this.el.statP2.textContent = String(result.p2Matches || 0);
+        this.el.statP3.textContent = String(result.p3Matches || 0);
+        this.el.statSeq.textContent = String(result.sequencesCompleted || 0);
       }
 
       this.el.completeStars.forEach((star, idx) => {

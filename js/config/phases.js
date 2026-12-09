@@ -322,7 +322,60 @@
       }
     },
     // Level 2 – Remaining Phases (6..8)
-    { id: "L2P6", level: 2, phase: 6, name: "Tidal Vortex", difficulty: "Medium", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P7" },
+    // Level 2 – Phase 6 (Triple Rhythm Mastery)
+    {
+      id: "L2P6",
+      level: 2,
+      phase: 6,
+      name: "Triple Rhythm Mastery",
+      difficulty: "Medium-Hard",
+      category: "Advanced Timing Control",
+      environment: "Deep Ocean Synchronization Chamber",
+      implemented: true,
+      mode: "triple",
+      unlockedByDefault: true,
+      nextPhaseId: "L2P7",
+      briefing: {
+        description:
+          "Three hydro-platforms glide at independent tempos under shifting underwater currents. Tune W1 for P1, W2 for P2, and their combined balance for P3 to complete 3 consecutive triple sequences and 21 total matches.",
+        steps: [
+          "Sync Platform 1 (4×, Normal), Platform 2 (4×, Faster), and Platform 3 (4×, Variable).",
+          "Complete 3 consecutive P1–P2–P3 sequences without mistiming.",
+          "Adapt to underwater current shifts and reach 21 total matches in 130s."
+        ]
+      },
+      rules: {
+        durationSeconds: 130,
+        requiredMatches: 21,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredSequences: 3,
+        basePoints: 100,
+        accuracyPerfectBonus: 50,
+        accuracyGreatBonus: 25,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.095,
+        currentWarningDuration: 2.0,
+        currentSwitchInterval: 11.0,
+        initialWeights: { node1: 0.25, node2: 0.75 },
+        stagesP1: [
+          { target: 0.46, platformFreq: 0.46, gateWidth: 0.38, currentScale: 0.06, label: "P1 Steady I" },
+          { target: 0.64, platformFreq: 0.50, gateWidth: 0.38, currentScale: 0.06, label: "P1 Steady II" },
+          { target: 0.34, platformFreq: 0.48, gateWidth: 0.38, currentScale: 0.06, label: "P1 Steady III" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.14, label: "P2 Brisk I" },
+          { target: 0.66, platformFreq: 0.64, gateWidth: 0.30, currentScale: 0.14, label: "P2 Brisk II" },
+          { target: 0.48, platformFreq: 0.60, gateWidth: 0.30, currentScale: 0.14, label: "P2 Brisk III" }
+        ],
+        stagesP3: [
+          { target: 0.50, platformFreq: 0.54, gateWidth: 0.24, currentScale: 0.22, label: "P3 Variable I" },
+          { target: 0.44, platformFreq: 0.70, gateWidth: 0.24, currentScale: 0.22, label: "P3 Variable II" },
+          { target: 0.56, platformFreq: 0.62, gateWidth: 0.24, currentScale: 0.22, label: "P3 Variable III" }
+        ]
+      }
+    },
     { id: "L2P7", level: 2, phase: 7, name: "Sunken Turbine", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P8" },
     { id: "L2P8", level: 2, phase: 8, name: "Riptide Resonance", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P9" },
     // Level 3 (Phases 9..12)

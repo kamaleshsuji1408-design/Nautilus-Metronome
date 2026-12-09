@@ -595,6 +595,18 @@ body {
   color: #5eead4;
 }
 
+.plat-pill.p3 {
+  background: rgba(20, 184, 166, 0.20);
+  border: 1px solid rgba(20, 184, 166, 0.5);
+  color: #99f6e4;
+}
+
+.btn-sync-p3 {
+  min-width: 140px;
+  padding: 9px 12px;
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
 .plat-pill.done {
   background: rgba(52, 211, 153, 0.25);
   border-color: var(--success);
