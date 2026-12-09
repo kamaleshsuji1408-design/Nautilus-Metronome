@@ -762,6 +762,58 @@
       if (eng.mode === "magnetic" || eng.mode === "finale3") {
         this.drawPhase11Magnetic(ctx, t);
       }
+
+      // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
+      if (eng.mode === "quantum") {
+        this.drawPhase13Quantum(ctx, t);
+      }
+    }
+
+    drawPhase13Quantum(ctx, t) {
+      const eng = this.engine;
+      const q = eng.quantum;
+      if (!q) return;
+      const lay = this.getLayout();
+      const bLast = lay.bridges[lay.bridges.length - 1];
+      const isResonance = q.state === "resonance";
+      const isStabilized = q.state === "stabilized";
+      const ringColor = isStabilized
+        ? "rgba(52, 211, 153, 0.42)"
+        : isResonance
+          ? "rgba(34, 211, 238, 0.45)"
+          : "rgba(167, 139, 250, 0.35)";
+
+      ctx.save();
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = isResonance ? 2.5 : 1.8;
+      for (let r = 0; r < 3; r++) {
+        const rad = 52 + r * 30 + Math.sin(t * 2.8 + r) * 7;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, lay.bridges[1].y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (q.unstableTimer > 0) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 16);
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.55 * pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, lay.bridges[1].y, 128 + Math.sin(t * 8) * 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (q.pendingEvent) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `⚠ QUANTUM ${q.pendingEvent.toUpperCase()} IN ${q.warningTimer.toFixed(1)}s`,
+          lay.centerX,
+          bLast.y + 30
+        );
+      }
+      ctx.restore();
     }
 
     drawPhase11Magnetic(ctx, t) {

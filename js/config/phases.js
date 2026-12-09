@@ -733,7 +733,66 @@
       }
     },
     // Level 4 (Phases 13..16)
-    { id: "L4P13", level: 4, phase: 13, name: "Basalt Chime", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P14" },
+    // Level 4 – Phase 13 (Quantum Resonance Challenge)
+    {
+      id: "L4P13",
+      level: 4,
+      phase: 13,
+      name: "Quantum Resonance Challenge",
+      difficulty: "Very Hard",
+      category: "Advanced Energy Synchronization",
+      environment: "Quantum Abyss Reactor",
+      implemented: true,
+      mode: "quantum",
+      unlockedByDefault: true,
+      nextPhaseId: "L4P14",
+      briefing: {
+        description:
+          "Channel quantum energy pulses inside the Quantum Abyss Reactor. Balance three pendulums, counter Quantum Instability events, and reach 80%+ resonance stability across 4 triple sequences.",
+        steps: [
+          "Charge Quantum Energy into Resonance state and sync P1 (4×), P2 (4×), and P3 (4×).",
+          "Complete 4 consecutive triple-platform sequences (+300 bonus each).",
+          "Reach 80%+ Quantum Resonance Stability within 200s to unlock Phase 14."
+        ]
+      },
+      rules: {
+        durationSeconds: 200,
+        requiredMatches: 12,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredSequences: 4,
+        requiredStability: 80,
+        basePoints: 150,
+        perfectBonus: 75,
+        tripleSeqBonus: 300,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        eventWarningDuration: 2.0,
+        eventInterval: 12.0,
+        initialWeights: { node1: 0.28, node2: 0.72, node3: 0.24 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.75, response: 15, minPos: 0.16, maxPos: 0.84, weightTag: "Q-1" },
+          { id: 2, label: "W2", mass: 1.0, response: 11, minPos: 0.12, maxPos: 0.88, weightTag: "Q-2" },
+          { id: 3, label: "W3", mass: 1.35, response: 7.5, minPos: 0.06, maxPos: 0.94, weightTag: "Q-3" }
+        ],
+        stagesP1: [
+          { target: 0.48, platformFreq: 0.48, gateWidth: 0.36, currentScale: 0.06, label: "Quantum P1-I" },
+          { target: 0.64, platformFreq: 0.54, gateWidth: 0.36, currentScale: 0.06, label: "Quantum P1-II" },
+          { target: 0.34, platformFreq: 0.52, gateWidth: 0.34, currentScale: 0.08, label: "Quantum P1-III" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.12, label: "Quantum P2-I" },
+          { target: 0.66, platformFreq: 0.64, gateWidth: 0.30, currentScale: 0.12, label: "Quantum P2-II" },
+          { target: 0.48, platformFreq: 0.62, gateWidth: 0.28, currentScale: 0.14, label: "Quantum P2-III" }
+        ],
+        stagesP3: [
+          { target: 0.72, platformFreq: 0.64, gateWidth: 0.24, currentScale: 0.18, label: "Quantum P3-I" },
+          { target: 0.28, platformFreq: 0.72, gateWidth: 0.24, currentScale: 0.18, label: "Quantum P3-II" },
+          { target: 0.54, platformFreq: 0.68, gateWidth: 0.22, currentScale: 0.20, label: "Quantum P3-III" }
+        ]
+      }
+    },
     { id: "L4P14", level: 4, phase: 14, name: "Phase Inversion", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P15" },
     { id: "L4P15", level: 4, phase: 15, name: "Vortex Pendulum", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P16" },
     { id: "L4P16", level: 4, phase: 16, name: "Faultline Tempo", difficulty: "Master", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L5P17" },

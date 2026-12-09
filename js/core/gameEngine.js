@@ -48,7 +48,8 @@
         this.mode === "hazard" ||
         this.mode === "pressure" ||
         this.mode === "magnetic" ||
-        this.mode === "finale3"
+        this.mode === "finale3" ||
+        this.mode === "quantum"
       );
     }
 
@@ -60,7 +61,8 @@
         this.mode === "hazard" ||
         this.mode === "pressure" ||
         this.mode === "magnetic" ||
-        this.mode === "finale3"
+        this.mode === "finale3" ||
+        this.mode === "quantum"
       );
     }
 
@@ -71,7 +73,8 @@
         this.mode === "hazard" ||
         this.mode === "pressure" ||
         this.mode === "magnetic" ||
-        this.mode === "finale3"
+        this.mode === "finale3" ||
+        this.mode === "quantum"
       );
     }
 
@@ -93,6 +96,10 @@
 
     isFinale3Mode() {
       return this.mode === "finale3";
+    }
+
+    isQuantumMode() {
+      return this.mode === "quantum";
     }
 
     setPhase(phaseConfig) {
@@ -218,6 +225,16 @@
         p2NegMatches: 0,
         p3FluxMatches: 0
       };
+      this.quantum = {
+        energy: 40,
+        state: "charging", // charging | resonance | stabilization
+        stabilityPct: 68,
+        pendingEvent: null,
+        activeEvent: null,
+        eventTimer: 0,
+        warningTimer: 0,
+        unstableTimer: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -277,7 +294,15 @@
         ];
       }
 
-      if (this.isFinale3Mode()) {
+      if (this.isQuantumMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          sequences4: false,
+          stability80: false
+        };
+      } else if (this.isFinale3Mode()) {
         this.objectives = {
           sequences4: false,
           hazardFree3: false,
@@ -468,7 +493,8 @@
         this.mode === "hazard" ||
         this.mode === "pressure" ||
         this.mode === "magnetic" ||
-        this.mode === "finale3"
+        this.mode === "finale3" ||
+        this.mode === "quantum"
       ) {
         const list =
           platformId === 3
@@ -520,7 +546,13 @@
     }
 
     getObstacleStatus() {
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -634,7 +666,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isFinale3Mode()) {
+      if (this.isQuantumMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          sequences4: false,
+          stability80: false
+        };
+      } else if (this.isFinale3Mode()) {
         this.objectives = {
           sequences4: false,
           hazardFree3: false,
@@ -711,7 +751,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isFinale3Mode()) {
+        if (this.isQuantumMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          sequences4: false,
+          stability80: false
+        };
+      } else if (this.isFinale3Mode()) {
         this.objectives = {
           sequences4: false,
           hazardFree3: false,
@@ -910,10 +958,25 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
+      }
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         return this.triggerFinale3Sync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -922,7 +985,13 @@
       } else if (this.mode === "magnetic") {
         return this.triggerMagneticSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -937,7 +1006,13 @@
       } else if (this.mode === "pressure") {
         return this.triggerPressureSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -958,7 +1033,13 @@
       } else if (this.mode === "hazard") {
         return this.triggerHazardSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -985,7 +1066,13 @@
       } else if (this.mode === "multitempo") {
         return this.triggerMultiTempoSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -1576,6 +1663,193 @@
 
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    triggerQuantumSync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+      const q = this.quantum;
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        this.tripleSeq.currentSet = [];
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        q.stabilityPct = Math.max(15, q.stabilityPct - 6);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `Q${plat.id} MISS!`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: !plat.cadenceLocked
+            ? `Balance W${plat.id} for Quantum Platform ${plat.id}!`
+            : `Off-beat on Q${plat.id}! Stability & combo dropped.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const unstableFactor = q.unstableTimer > 0 ? 0.88 : 1.0;
+      const hitAccPct = Math.round((55 + 45 * precision) * unstableFactor);
+      this.accuracySamples.push(hitAccPct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      q.stabilityPct = Math.min(100, q.stabilityPct + 8);
+      q.state = "stabilization";
+      this.cameraPulse.impulse = 1.0;
+
+      if (q.stabilityPct >= this.rules.requiredStability && !this.objectives.stability80) {
+        this.objectives.stability80 = true;
+        this.emit("objective", { key: "stability80" });
+      }
+
+      if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.p1Matches4) {
+        this.objectives.p1Matches4 = true;
+        this.emit("objective", { key: "p1Matches4" });
+      }
+      if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.p2Matches4) {
+        this.objectives.p2Matches4 = true;
+        this.emit("objective", { key: "p2Matches4" });
+      }
+      if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.p3Matches4) {
+        this.objectives.p3Matches4 = true;
+        this.emit("objective", { key: "p3Matches4" });
+      }
+
+      if (!this.tripleSeq.currentSet.includes(plat.id)) {
+        this.tripleSeq.currentSet.push(plat.id);
+      } else {
+        this.tripleSeq.currentSet = [plat.id];
+      }
+      let seqBonus = 0;
+      let seqTag = "";
+      if (this.tripleSeq.currentSet.length === 3) {
+        this.tripleSeq.sequencesCompleted += 1;
+        this.tripleSeq.currentSet = [];
+        seqBonus = this.rules.tripleSeqBonus;
+        seqTag = ` · TRIPLE +${seqBonus}!`;
+        if (this.tripleSeq.sequencesCompleted >= this.rules.requiredSequences && !this.objectives.sequences4) {
+          this.objectives.sequences4 = true;
+          this.emit("objective", { key: "sequences4" });
+        }
+      }
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + seqBonus;
+      this.score += points;
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "STABILIZED";
+      this.floatingTexts.push({
+        text: `Q${plat.id} ${tag} +${points}${seqTag}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: seqBonus > 0 ? "#a78bfa" : isPerfect ? "#fbbf24" : "#22d3ee"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `Q${plat.id} ${tag}! +${points} pts${seqTag}`
+      });
+
+      const allComplete =
+        this.objectives.p1Matches4 &&
+        this.objectives.p2Matches4 &&
+        this.objectives.p3Matches4 &&
+        this.objectives.sequences4 &&
+        this.objectives.stability80;
+
+      if (allComplete) {
+        this.state = "completing";
+        this.completingTimer = 0.85;
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    updateQuantumSystem(dt) {
+      const q = this.quantum;
+      if (this.ballastEnergy < 25) {
+        this.ballastEnergy = Math.min(25, this.ballastEnergy + dt * 2.0);
+      }
+
+      // Charging -> Resonance
+      const chargeRate = this.cadenceLocked ? 8.0 : 3.5;
+      q.energy = clamp(q.energy + chargeRate * dt, 0, 100);
+      if (q.unstableTimer > 0) {
+        q.unstableTimer = Math.max(0, q.unstableTimer - dt);
+      }
+      if (q.energy >= 55 && q.state === "charging") {
+        q.state = "resonance";
+      } else if (q.energy < 55) {
+        q.state = "charging";
+      }
+
+      if (q.pendingEvent) {
+        q.warningTimer -= dt;
+        if (q.warningTimer <= 0) {
+          q.activeEvent = q.pendingEvent;
+          q.pendingEvent = null;
+          if (q.activeEvent === "surge") {
+            q.energy = Math.min(100, q.energy + 25);
+            this.emit("feedback", { kind: "success", message: "⚡ QUANTUM ENERGY SURGE (+25%)" });
+          } else if (q.activeEvent === "disruption") {
+            this.platforms.forEach((p) => (p.phase += 0.12));
+            this.emit("feedback", { kind: "warn", message: "〰 RESONANCE DISRUPTION — Adjust timing!" });
+          } else {
+            q.unstableTimer = 4.5;
+            this.emit("feedback", { kind: "warn", message: "⚠ PLATFORM INSTABILITY — Stabilize with syncs!" });
+          }
+        }
+      } else {
+        q.eventTimer += dt;
+        if (q.eventTimer >= this.rules.eventInterval - this.rules.eventWarningDuration) {
+          q.eventTimer = 0;
+          const events = ["surge", "disruption", "instability"];
+          q.pendingEvent = events[Math.floor(Math.random() * events.length)];
+          q.warningTimer = this.rules.eventWarningDuration;
+          this.sound.playTempoWarning();
+          this.effects.push({ type: "tempoWarn", life: 1, maxLife: 0.85, target: 0 });
+          this.emit("feedback", {
+            kind: "warn",
+            message: `⚠ QUANTUM ${q.pendingEvent.toUpperCase()} INCOMING!`
+          });
+        }
+      }
+
+      if (q.stabilityPct >= this.rules.requiredStability && !this.objectives.stability80) {
+        this.objectives.stability80 = true;
+        this.emit("objective", { key: "stability80" });
+      }
     }
 
     triggerFinale3Sync(platformId) {
@@ -3131,6 +3405,8 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
+      } else if (this.mode === "quantum") {
+        this.updateQuantumSystem(dt);
       }
 
       if (this.isPrecisionMode()) {
@@ -3139,7 +3415,15 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isFinale3Mode()) {
+          if (this.isQuantumMode()) {
+        this.objectives = {
+          p1Matches4: false,
+          p2Matches4: false,
+          p3Matches4: false,
+          sequences4: false,
+          stability80: false
+        };
+      } else if (this.isFinale3Mode()) {
         this.objectives = {
           sequences4: false,
           hazardFree3: false,
@@ -3308,7 +3592,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "finale3") {
+      if (this.mode === "quantum") {
+        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
+          stars = 2;
+        }
+      } else if (this.mode === "finale3") {
         if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
           stars = 3;
         } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
@@ -3403,6 +3693,7 @@
                 this.pressure.stabilitySamples.reduce((a, b) => a + b, 0) / this.pressure.stabilitySamples.length
               )
             : Math.round(this.pressure.stabilityPct),
+        quantumStability: Math.round(this.quantum.stabilityPct),
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -3508,8 +3799,18 @@
                 challengesCompleted: this.current.challengesCompleted
               }
             : null,
+        quantum: this.isQuantumMode()
+          ? {
+              energy: Math.round(this.quantum.energy),
+              state: this.quantum.state,
+              stabilityPct: Math.round(this.quantum.stabilityPct),
+              pendingEvent: this.quantum.pendingEvent,
+              warningTimer: this.quantum.warningTimer,
+              unstableTimer: this.quantum.unstableTimer
+            }
+          : null,
         tripleSeq:
-          this.mode === "triple" || this.mode === "finale3"
+          this.mode === "triple" || this.mode === "finale3" || this.mode === "quantum"
             ? {
                 currentSet: this.tripleSeq.currentSet.slice(),
                 sequencesCompleted: this.tripleSeq.sequencesCompleted

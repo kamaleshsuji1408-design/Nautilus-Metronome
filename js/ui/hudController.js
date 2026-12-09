@@ -37,6 +37,9 @@
         magneticCard: document.getElementById("hud-magnetic-card"),
         magVal: document.getElementById("hud-mag-val"),
         magSub: document.getElementById("hud-mag-sub"),
+        quantumCard: document.getElementById("hud-quantum-card"),
+        quantumVal: document.getElementById("hud-quantum-val"),
+        quantumSub: document.getElementById("hud-quantum-sub"),
         platCard: document.getElementById("hud-plat-card"),
         p1Progress: document.getElementById("hud-p1-progress"),
         p2Progress: document.getElementById("hud-p2-progress"),
@@ -141,6 +144,8 @@
         statCol: document.getElementById("stat-col"),
         statStabilityBox: document.getElementById("stat-stability-box"),
         statStability: document.getElementById("stat-stability"),
+        statQstabBox: document.getElementById("stat-qstab-box"),
+        statQstab: document.getElementById("stat-qstab"),
         statBalanceBox: document.getElementById("stat-balance-box"),
         statBalance: document.getElementById("stat-balance"),
         statMatchesBox: document.getElementById("stat-matches-box"),
@@ -315,25 +320,27 @@
       const isPressure = phase.mode === "pressure";
       const isMagnetic = phase.mode === "magnetic";
       const isFinale3 = phase.mode === "finale3";
+      const isQuantum = phase.mode === "quantum";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
 
-      // Toggle Phase 2..12 HUD elements
+      // Toggle Phase 2..13 HUD elements
       this.el.platCard.classList.toggle("hidden", !isDual);
-      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
-      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic || isFinale3));
+      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum));
+      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic || isFinale3 || isQuantum));
       this.el.resourceCard.classList.toggle("hidden", !isDual);
-      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 ? "BALLAST" : "ENERGY";
+      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum ? "BALLAST" : "ENERGY";
       this.el.tempoCard.classList.toggle("hidden", !(isTempo || isMultiTempo));
       this.el.obstacleCard.classList.toggle("hidden", !(isObstacle || isHazard || isFinale3));
       this.el.currentCard.classList.toggle("hidden", !(isCurrent || isTriple));
       this.el.pressureCard.classList.toggle("hidden", !(isPressure || isFinale3));
       this.el.magneticCard.classList.toggle("hidden", !(isMagnetic || isFinale3));
-      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
+      this.el.quantumCard.classList.toggle("hidden", !isQuantum);
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum));
       this.el.btnSync.classList.toggle("hidden", isDual);
       this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
-      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
+      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum));
       this.el.btnStabilize.classList.toggle("hidden", !(isPressure || isFinale3));
       this.el.btnPolarity.classList.toggle("hidden", !(isMagnetic || isFinale3));
 
@@ -349,7 +356,15 @@
 
       // Build dynamic objectives list
       let objDefs;
-      if (isFinale3) {
+      if (isQuantum) {
+        objDefs = [
+          { key: "p1Matches4", label: "1. Stabilize Quantum P1", countId: "obj-p1-count", max: 4 },
+          { key: "p2Matches4", label: "2. Stabilize Quantum P2", countId: "obj-p2-count", max: 4 },
+          { key: "p3Matches4", label: "3. Stabilize Quantum P3", countId: "obj-p3-count", max: 4 },
+          { key: "sequences4", label: "4. Triple sequences", countId: "obj-seq-count", max: 4 },
+          { key: "stability80", label: "5. Reach 80% stability" }
+        ];
+      } else if (isFinale3) {
         objDefs = [
           { key: "sequences4", label: "1. Triple sequences", countId: "obj-seq-count", max: 4 },
           { key: "hazardFree3", label: "2. Hazard-free seqs", countId: "obj-hf-count", max: 3 },
@@ -486,7 +501,7 @@
       playablePhases.forEach((p) => {
         const rec = progress.completedPhases[p.id];
         const card = document.createElement("div");
-        card.className = p.id === "L3P12" ? "phase-select-card featured" : "phase-select-card";
+        card.className = p.id === "L4P13" ? "phase-select-card featured" : "phase-select-card";
 
         const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
         const statsLine = rec
@@ -608,6 +623,7 @@
       const isPressure = snap.mode === "pressure";
       const isMagnetic = snap.mode === "magnetic";
       const isFinale3 = snap.mode === "finale3";
+      const isQuantum = snap.mode === "quantum";
 
       // Timer
       this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
@@ -623,7 +639,7 @@
 
       // Resource Indicator & Platform counters (Phase 2, 3, 4, 5)
       if (isDual) {
-        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 ? snap.ballastEnergy : snap.resourceEnergy;
+        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum ? snap.ballastEnergy : snap.resourceEnergy;
         this.el.energy.textContent = `${energyVal}%`;
         this.el.resourceCard.classList.toggle("low", energyVal <= 30);
 
@@ -705,6 +721,15 @@
         }
       }
 
+      if (isQuantum && snap.quantum) {
+        const q = snap.quantum;
+        this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
+        this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
+        this.el.quantumSub.textContent = q.pendingEvent
+          ? `⚠ ${q.pendingEvent.toUpperCase()} ${q.warningTimer.toFixed(1)}s`
+          : `STABILITY ${q.stability}%`;
+      }
+
       if (isMagnetic && snap.magnetic) {
         const p1c = document.getElementById("obj-p1-count");
         const p2c = document.getElementById("obj-p2-count");
@@ -745,6 +770,15 @@
         }
       }
 
+      if (isQuantum && snap.quantum) {
+        const q = snap.quantum;
+        this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
+        this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
+        this.el.quantumSub.textContent = q.pendingEvent
+          ? `⚠ ${q.pendingEvent.toUpperCase()} ${q.warningTimer.toFixed(1)}s`
+          : `STABILITY ${q.stability}%`;
+      }
+
       if (isMagnetic && snap.magnetic) {
         const p1c = document.getElementById("obj-p1-count");
         const p2c = document.getElementById("obj-p2-count");
@@ -761,6 +795,15 @@
           ? `⚠ ${pr.pendingEvent.toUpperCase()} ${pr.warningTimer.toFixed(1)}s`
           : `${pr.level}% · ${pr.mode.toUpperCase()}`;
         this.el.pressureSub.textContent = `STABILITY ${pr.stabilityPct}%`;
+      }
+
+      if (isQuantum && snap.quantum) {
+        const q = snap.quantum;
+        this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
+        this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
+        this.el.quantumSub.textContent = q.pendingEvent
+          ? `⚠ ${q.pendingEvent.toUpperCase()} ${q.warningTimer.toFixed(1)}s`
+          : `STABILITY ${q.stability}%`;
       }
 
       if (isMagnetic && snap.magnetic) {
@@ -865,7 +908,7 @@
       if (isDual) {
         this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
         this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum) && snap.platforms[2]) {
           this.updateDualSyncButton(this.el.btnSyncP3, this.el.syncP3Label, this.el.syncP3Hint, snap.platforms[2], canSync, "Key 3");
         }
         if (isPressure || isFinale3) {
@@ -956,17 +999,19 @@
       this.el.statP1Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP2Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP3Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
-      this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3));
-      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3));
+      const isQuantum = phase.mode === "quantum";
+      this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3 || isQuantum));
+      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3 || isQuantum));
       this.el.statSimBox.classList.toggle("hidden", !isMultiTempo);
       this.el.statHfBox.classList.toggle("hidden", !isHazard);
       this.el.statColBox.classList.toggle("hidden", !isHazard);
       this.el.statStabilityBox.classList.toggle("hidden", !isPressure);
+      this.el.statQstabBox.classList.toggle("hidden", !isQuantum);
       this.el.statBalanceBox.classList.toggle("hidden", !isPrecision);
-      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo || isFinale3);
+      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo || isFinale3 || isQuantum);
 
       this.el.completeStatsGrid.classList.remove("stats-grid-4", "stats-grid-5", "stats-grid-6");
-      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) {
+      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum) {
         this.el.completeStatsGrid.classList.add("stats-grid-6");
       } else if (isTempo || isObstacle) {
         this.el.completeStatsGrid.classList.add("stats-grid-5");
@@ -1002,6 +1047,11 @@
       }
       if (isMultiTempo) {
         this.el.statSim.textContent = String(result.simultaneousCount || 0);
+      }
+      if (isQuantum) {
+        this.el.statQstab.textContent = `${result.quantumStability || 0}%`;
+        this.el.statSeq.textContent = String(result.sequencesCompleted || 0);
+        this.el.statPerfect.textContent = String(result.perfectCount || 0);
       }
 
       this.el.completeStars.forEach((star, idx) => {
