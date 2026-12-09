@@ -1,0 +1,657 @@
+/**
+ * HUD, Main Menu, Objectives, Modals, and Feedback controller for Nautilus Metronome.
+ * Supports switching cleanly between Level 1 – Phase 1 and Level 1 – Phase 2.
+ */
+(function (global) {
+  "use strict";
+
+  const NautilusGame = (global.NautilusGame = global.NautilusGame || {});
+
+  class HudController {
+    constructor(engine, renderer, sound, storage, registry) {
+      this.engine = engine;
+      this.renderer = renderer;
+      this.sound = sound;
+      this.storage = storage;
+      this.registry = registry;
+      this.toastTimer = null;
+      this.menuVisible = true;
+
+      this.el = {
+        phaseSubtitle: document.getElementById("phase-subtitle"),
+        phaseDifficulty: document.getElementById("phase-difficulty"),
+        envBadge: document.getElementById("env-badge"),
+
+        timerCard: document.getElementById("timer-card"),
+        timer: document.getElementById("hud-timer"),
+        tempoCard: document.getElementById("hud-tempo-card"),
+        tempoText: document.getElementById("hud-tempo"),
+        obstacleCard: document.getElementById("hud-obstacle-card"),
+        obstacleStatus: document.getElementById("hud-obstacle-status"),
+        platCard: document.getElementById("hud-plat-card"),
+        p1Progress: document.getElementById("hud-p1-progress"),
+        p2Progress: document.getElementById("hud-p2-progress"),
+
+        matches: document.getElementById("hud-matches"),
+        progressTrack: document.getElementById("progress-track"),
+        progressFill: document.getElementById("progress-fill"),
+        progressPips: document.getElementById("progress-pips"),
+
+        score: document.getElementById("hud-score"),
+        comboCard: document.getElementById("combo-card"),
+        combo: document.getElementById("hud-combo"),
+        resourceCard: document.getElementById("resource-card"),
+        resourceLabel: document.getElementById("hud-resource-label"),
+        energy: document.getElementById("hud-energy"),
+        accuracyCard: document.getElementById("accuracy-card"),
+        accuracyText: document.getElementById("hud-accuracy"),
+
+        btnStart: document.getElementById("btn-start"),
+        btnPause: document.getElementById("btn-pause"),
+        btnRestart: document.getElementById("btn-restart"),
+        btnMenu: document.getElementById("btn-menu"),
+        btnMute: document.getElementById("btn-mute"),
+
+        objectivesList: document.getElementById("objectives-list"),
+        toast: document.getElementById("feedback-toast"),
+
+        resonanceFill: document.getElementById("resonance-bar-fill"),
+        cadencePct: document.getElementById("cadence-pct"),
+        btnSync: document.getElementById("btn-sync"),
+        syncLabel: document.getElementById("sync-btn-label"),
+        syncHint: document.getElementById("sync-btn-hint"),
+
+        dualSyncGroup: document.getElementById("dual-sync-group"),
+        btnSyncP1: document.getElementById("btn-sync-p1"),
+        syncP1Label: document.getElementById("sync-p1-label"),
+        syncP1Hint: document.getElementById("sync-p1-hint"),
+        btnSyncP2: document.getElementById("btn-sync-p2"),
+        syncP2Label: document.getElementById("sync-p2-label"),
+        syncP2Hint: document.getElementById("sync-p2-hint"),
+
+        overlayMenu: document.getElementById("overlay-menu"),
+        menuPhaseCards: document.getElementById("menu-phase-cards"),
+        roadmapGrid: document.getElementById("roadmap-grid"),
+
+        overlayStart: document.getElementById("overlay-start"),
+        startTitle: document.getElementById("start-title"),
+        startDiff: document.getElementById("start-diff"),
+        startCat: document.getElementById("start-cat"),
+        startEnv: document.getElementById("start-env"),
+        startDesc: document.getElementById("start-desc"),
+        startHowto: document.getElementById("start-howto"),
+
+        overlayPause: document.getElementById("overlay-pause"),
+        overlayComplete: document.getElementById("overlay-complete"),
+        overlayGameOver: document.getElementById("overlay-gameover"),
+
+        btnModalStart: document.getElementById("btn-modal-start"),
+        btnStartMenu: document.getElementById("btn-start-menu"),
+        btnModalResume: document.getElementById("btn-modal-resume"),
+        btnModalPauseRestart: document.getElementById("btn-modal-pause-restart"),
+        btnPauseMenu: document.getElementById("btn-pause-menu"),
+
+        completeTitle: document.getElementById("complete-title"),
+        completeSubtitle: document.getElementById("complete-subtitle"),
+        completeStatsGrid: document.getElementById("complete-stats-grid"),
+        completeStars: Array.from(document.querySelectorAll("#complete-stars .star")),
+        statScore: document.getElementById("stat-score"),
+        statCombo: document.getElementById("stat-combo"),
+        statAccuracyBox: document.getElementById("stat-accuracy-box"),
+        statAccuracy: document.getElementById("stat-accuracy"),
+        statBallastBox: document.getElementById("stat-ballast-box"),
+        statBallast: document.getElementById("stat-ballast"),
+        statMatchesBox: document.getElementById("stat-matches-box"),
+        statMatches: document.getElementById("stat-matches"),
+        statTime: document.getElementById("stat-time"),
+        unlockBanner: document.getElementById("unlock-banner"),
+
+        btnReplay: document.getElementById("btn-replay"),
+        btnCompleteMenu: document.getElementById("btn-complete-menu"),
+        btnNextPhase: document.getElementById("btn-next-phase"),
+
+        btnRetry: document.getElementById("btn-retry"),
+        btnGoMenu: document.getElementById("btn-go-menu"),
+        goMatches: document.getElementById("go-matches"),
+        goScore: document.getElementById("go-score"),
+        goCombo: document.getElementById("go-combo")
+      };
+
+      this.bindEvents();
+      this.syncMuteButton();
+      this.configurePhaseUI(this.engine.phase);
+      this.openMainMenu();
+    }
+
+    bindEvents() {
+      const blurSelf = (e) => {
+        if (e && e.currentTarget && typeof e.currentTarget.blur === "function") {
+          e.currentTarget.blur();
+        }
+      };
+
+      this.el.btnStart.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.menuVisible = false;
+        this.engine.start();
+      });
+      this.el.btnModalStart.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.menuVisible = false;
+        this.engine.start();
+      });
+      this.el.btnPause.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.pause();
+      });
+      this.el.btnModalResume.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.start();
+      });
+
+      const restartHandler = (e) => {
+        blurSelf(e);
+        this.menuVisible = false;
+        this.engine.reset();
+        this.engine.start();
+      };
+      this.el.btnRestart.addEventListener("click", restartHandler);
+      this.el.btnModalPauseRestart.addEventListener("click", restartHandler);
+      this.el.btnReplay.addEventListener("click", restartHandler);
+      this.el.btnRetry.addEventListener("click", restartHandler);
+
+      const menuHandler = (e) => {
+        blurSelf(e);
+        this.openMainMenu();
+      };
+      this.el.btnMenu.addEventListener("click", menuHandler);
+      this.el.btnStartMenu.addEventListener("click", menuHandler);
+      this.el.btnPauseMenu.addEventListener("click", menuHandler);
+      this.el.btnCompleteMenu.addEventListener("click", menuHandler);
+      this.el.btnGoMenu.addEventListener("click", menuHandler);
+
+      this.el.btnMute.addEventListener("click", (e) => {
+        blurSelf(e);
+        const nextMuted = !this.sound.muted;
+        this.sound.setMuted(nextMuted);
+        this.storage.setMuted(nextMuted);
+        this.syncMuteButton();
+      });
+
+      this.el.btnSync.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.triggerSync();
+      });
+      this.el.btnSyncP1.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.triggerSync(1);
+      });
+      this.el.btnSyncP2.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.triggerSync(2);
+      });
+
+      this.el.btnNextPhase.addEventListener("click", (e) => {
+        blurSelf(e);
+        const nextId = this.engine.phase.nextPhaseId;
+        const nextPhase = nextId ? this.registry.getById(nextId) : null;
+        if (nextPhase && nextPhase.implemented) {
+          this.selectPhase(nextPhase.id, true);
+        } else {
+          this.openMainMenu();
+        }
+      });
+
+      this.engine.on("stateChange", (snap) => this.handleStateChange(snap));
+      this.engine.on("feedback", (fb) => this.showToast(fb.message, fb.kind));
+      this.engine.on("completed", (res) => this.showCompletion(res));
+      this.engine.on("gameover", (snap) => this.showGameOver(snap));
+    }
+
+    openMainMenu() {
+      if (this.engine.state === "playing") {
+        this.engine.pause();
+      }
+      this.menuVisible = true;
+      this.renderMainMenu();
+      this.el.overlayMenu.classList.remove("hidden");
+      this.el.overlayStart.classList.add("hidden");
+      this.el.overlayPause.classList.add("hidden");
+      this.el.overlayComplete.classList.add("hidden");
+      this.el.overlayGameOver.classList.add("hidden");
+    }
+
+    selectPhase(phaseId, autoStart) {
+      const phaseConfig = this.registry.getById(phaseId);
+      if (!phaseConfig || !phaseConfig.implemented) return;
+
+      this.menuVisible = false;
+      this.el.overlayMenu.classList.add("hidden");
+      this.engine.setPhase(phaseConfig);
+      this.renderer.resize();
+      this.configurePhaseUI(phaseConfig);
+
+      if (autoStart) {
+        this.engine.start();
+      } else {
+        this.handleStateChange(this.engine.getSnapshot());
+      }
+    }
+
+    configurePhaseUI(phase) {
+      const isDual = phase.mode === "double" || phase.mode === "tempo" || phase.mode === "obstacle";
+      const isTempo = phase.mode === "tempo";
+      const isObstacle = phase.mode === "obstacle";
+
+      this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
+      this.el.envBadge.textContent = phase.environment;
+
+      // Toggle Phase 2 / 3 / 4 HUD elements
+      this.el.platCard.classList.toggle("hidden", !isDual);
+      this.el.resourceCard.classList.toggle("hidden", !isDual);
+      this.el.resourceLabel.textContent = isObstacle ? "BALLAST" : "ENERGY";
+      this.el.tempoCard.classList.toggle("hidden", !isTempo);
+      this.el.obstacleCard.classList.toggle("hidden", !isObstacle);
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle));
+      this.el.btnSync.classList.toggle("hidden", isDual);
+      this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
+
+      // Rebuild progress pips
+      const req = phase.rules.requiredMatches;
+      this.el.progressTrack.setAttribute("aria-valuemax", String(req));
+      this.el.progressPips.innerHTML = "";
+      for (let i = 0; i < req; i++) {
+        const pip = document.createElement("span");
+        pip.className = "pip";
+        this.el.progressPips.appendChild(pip);
+      }
+
+      // Build dynamic objectives list
+      let objDefs;
+      if (isObstacle) {
+        objDefs = [
+          { key: "p1Matches3", label: "1. Sync Platform 1 (3×)", countId: "obj-p1-count", max: 3 },
+          { key: "p2Clean3", label: "2. Avoid obstacles & sync P2 (3×)", countId: "obj-p2-count", max: 3 },
+          { key: "depthBarriers2", label: "3. Breach Depth Barriers (2×)", countId: "obj-db-count", max: 2 },
+          { key: "completeMatches", label: "4. Complete 12 matches", countId: "obj-match-count", max: 12 }
+        ];
+      } else if (isTempo) {
+        objDefs = [
+          { key: "p1Normal3", label: "1. P1 Normal Tempo (3×)", countId: "obj-p1n-count", max: 3 },
+          { key: "p2Fast3", label: "2. P2 Fast Tempo (3×)", countId: "obj-p2f-count", max: 3 },
+          { key: "alternating4", label: "3. Alternating Tempo (4×)", countId: "obj-alt-count", max: 4 },
+          { key: "completeMatches", label: "4. Complete 10 matches", countId: "obj-match-count", max: 10 }
+        ];
+      } else if (isDual) {
+        objDefs = [
+          { key: "p1Matches3", label: "1. Sync Platform 1 (3 times)", countId: "obj-p1-count", max: 3 },
+          { key: "p2Matches3", label: "2. Sync Platform 2 (3 times)", countId: "obj-p2-count", max: 3 },
+          { key: "consecutiveBoth", label: "3. Sync both platforms consecutively" },
+          { key: "completeMatches", label: "4. Complete 8 total matches", countId: "obj-match-count", max: 8 }
+        ];
+      } else {
+        objDefs = [
+          { key: "moveNode1", label: "1. Slide first pendulum weight" },
+          { key: "moveNode2", label: "2. Slide second pendulum weight" },
+          { key: "syncWeights", label: "3. Match platform cadence" },
+          { key: "completeMatches", label: "4. Complete 5 sync matches", countId: "obj-match-count", max: 5 }
+        ];
+      }
+
+      this.el.objectivesList.innerHTML = "";
+      objDefs.forEach((o, idx) => {
+        const li = document.createElement("li");
+        li.className = idx === 0 ? "obj-item active" : "obj-item";
+        li.setAttribute("data-obj", o.key);
+        const countHtml = o.countId ? ` (<span id="${o.countId}">0</span>/${o.max})` : "";
+        li.innerHTML = `<span class="obj-check"></span><span class="obj-text">${o.label}${countHtml}</span>`;
+        this.el.objectivesList.appendChild(li);
+      });
+
+      // Populate Start Briefing Overlay
+      this.el.startTitle.textContent = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name.toUpperCase()}`;
+      this.el.startDiff.textContent = phase.difficulty;
+      this.el.startCat.textContent = phase.category;
+      this.el.startEnv.textContent = phase.environment;
+      this.el.startDesc.textContent = phase.briefing.description;
+
+      this.el.startHowto.innerHTML = "";
+      phase.briefing.steps.forEach((step, idx) => {
+        const row = document.createElement("div");
+        row.className = "howto-step";
+        row.innerHTML = `<span class="howto-num">${idx + 1}</span><span>${step}</span>`;
+        this.el.startHowto.appendChild(row);
+      });
+
+      this.el.btnModalStart.textContent = `▶ Start Phase ${phase.phase}`;
+      this.el.btnReplay.textContent = `↻ Replay Phase ${phase.phase}`;
+
+      this.updateLiveHud(this.engine.getSnapshot());
+    }
+
+    renderMainMenu() {
+      const progress = this.storage.getProgress();
+      const phases = this.registry.getAll();
+      const playablePhases = phases.filter((p) => p.implemented);
+
+      this.el.menuPhaseCards.innerHTML = "";
+      playablePhases.forEach((p) => {
+        const rec = progress.completedPhases[p.id];
+        const card = document.createElement("div");
+        card.className = p.id === "L1P4" ? "phase-select-card featured" : "phase-select-card";
+
+        const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
+        const statsLine = rec
+          ? `${starsStr} · Best: ${rec.bestScore} pts (${rec.bestTime.toFixed(1)}s)`
+          : `${p.difficulty} · ${p.rules.durationSeconds}s · ${p.rules.requiredMatches} matches`;
+
+        card.innerHTML = `
+          <div class="phase-card-top">
+            <span class="phase-card-id">LEVEL ${p.level} – PHASE ${p.phase}</span>
+            <span class="tag-pill">${p.difficulty}</span>
+          </div>
+          <h3 class="phase-card-title">${p.name}</h3>
+          <p class="phase-card-desc">${p.briefing.description}</p>
+          <div class="phase-card-stats">${statsLine}</div>
+          <button type="button" class="btn btn-primary btn-md" data-play-phase="${p.id}">
+            ▶ Play Phase ${p.phase}
+          </button>
+        `;
+        this.el.menuPhaseCards.appendChild(card);
+      });
+
+      this.el.menuPhaseCards.querySelectorAll("[data-play-phase]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-play-phase");
+          this.selectPhase(targetId, false);
+        });
+      });
+
+      // 20-Phase Roadmap Grid
+      this.el.roadmapGrid.innerHTML = "";
+      phases.forEach((p) => {
+        const unlocked = progress.unlockedPhases.includes(p.id);
+        const rec = progress.completedPhases[p.id];
+        const cell = document.createElement("div");
+        const statusClass = p.implemented ? "playable" : unlocked ? "unlocked" : "locked";
+        cell.className = `roadmap-cell ${statusClass}`;
+
+        let statusText = "🔒 Locked";
+        if (rec) {
+          statusText = `★${rec.stars}/3 · ${rec.bestScore}`;
+        } else if (p.implemented) {
+          statusText = "▶ Playable";
+        } else if (unlocked) {
+          statusText = "🔓 Unlocked";
+        }
+
+        cell.innerHTML = `
+          <div class="roadmap-cell-id">L${p.level}·P${p.phase}</div>
+          <div class="roadmap-cell-name" title="${p.name}">${p.name}</div>
+          <div class="roadmap-cell-status">${statusText}</div>
+        `;
+        this.el.roadmapGrid.appendChild(cell);
+      });
+    }
+
+    syncMuteButton() {
+      const muted = this.sound.muted;
+      this.el.btnMute.textContent = muted ? "🔇" : "🔊";
+      this.el.btnMute.setAttribute("aria-pressed", String(muted));
+    }
+
+    showToast(message, kind) {
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      const toast = this.el.toast;
+      toast.textContent = message;
+      toast.className = `feedback-toast visible ${kind || ""}`.trim();
+      this.toastTimer = setTimeout(() => {
+        toast.classList.remove("visible");
+      }, 2200);
+    }
+
+    handleStateChange(snap) {
+      if (this.menuVisible) return;
+      const st = snap.state;
+
+      this.el.overlayMenu.classList.add("hidden");
+      this.el.overlayStart.classList.toggle("hidden", st !== "ready");
+      this.el.overlayPause.classList.toggle("hidden", st !== "paused");
+      this.el.overlayComplete.classList.toggle("hidden", st !== "completed");
+      this.el.overlayGameOver.classList.toggle("hidden", st !== "gameover");
+
+      if (st === "playing") {
+        this.el.btnStart.disabled = true;
+        this.el.btnStart.innerHTML = '<span class="btn-icon">▶</span> Running';
+        this.el.btnPause.disabled = false;
+      } else if (st === "paused") {
+        this.el.btnStart.disabled = false;
+        this.el.btnStart.innerHTML = '<span class="btn-icon">▶</span> Resume';
+        this.el.btnPause.disabled = true;
+      } else {
+        this.el.btnStart.disabled = st === "completing";
+        this.el.btnStart.innerHTML = '<span class="btn-icon">▶</span> Start';
+        this.el.btnPause.disabled = true;
+      }
+
+      this.updateLiveHud(snap);
+    }
+
+    updateLiveHud(snap) {
+      const isDual = snap.mode === "double" || snap.mode === "tempo" || snap.mode === "obstacle";
+      const isTempo = snap.mode === "tempo";
+      const isObstacle = snap.mode === "obstacle";
+
+      // Timer
+      this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
+      this.el.timerCard.classList.toggle("warning", snap.timeRemaining <= 15 && snap.timeRemaining > 9);
+      this.el.timerCard.classList.toggle("critical", snap.timeRemaining <= 9 && snap.state === "playing");
+
+      // Score & Combo Multiplier
+      this.el.score.textContent = String(snap.score);
+      this.el.combo.textContent = isDual && snap.combo > 0
+        ? `${snap.combo}x (×${snap.comboMultiplier.toFixed(1)})`
+        : `${snap.combo}x`;
+      this.el.comboCard.classList.toggle("active", snap.combo > 0);
+
+      // Resource Indicator & Platform counters (Phase 2, 3, 4)
+      if (isDual) {
+        const energyVal = isObstacle ? snap.ballastEnergy : snap.resourceEnergy;
+        this.el.energy.textContent = `${energyVal}%`;
+        this.el.resourceCard.classList.toggle("low", energyVal <= 30);
+
+        const p1 = snap.platforms[0];
+        const p2 = snap.platforms[1];
+        this.el.p1Progress.textContent = isTempo ? `P1 ${snap.tempo.p1NormalMatches}/3` : `P1 ${p1.matches}/${p1.requiredMatches}`;
+        this.el.p2Progress.textContent = isTempo ? `P2 ${snap.tempo.p2FastMatches}/3` : `P2 ${p2.matches}/${p2.requiredMatches}`;
+        this.el.p1Progress.classList.toggle(
+          "done",
+          isTempo ? snap.objectives.p1Normal3 : p1.matches >= p1.requiredMatches
+        );
+        this.el.p2Progress.classList.toggle(
+          "done",
+          isTempo ? snap.objectives.p2Fast3 : isObstacle ? snap.objectives.p2Clean3 : p2.matches >= p2.requiredMatches
+        );
+      }
+
+      // Phase 3 Tempo Mode & Accuracy HUD
+      if (isTempo && snap.tempo) {
+        const tm = snap.tempo;
+        this.el.tempoCard.classList.remove("fast", "alternating", "shifting");
+        if (tm.pendingMode) {
+          this.el.tempoCard.classList.add("shifting");
+          this.el.tempoText.textContent = `SHIFT ${tm.warningTimer.toFixed(1)}s`;
+        } else {
+          if (tm.mode === "fast") this.el.tempoCard.classList.add("fast");
+          if (tm.mode === "alternating") this.el.tempoCard.classList.add("alternating");
+          this.el.tempoText.textContent = tm.mode.toUpperCase();
+        }
+      }
+
+      if (isTempo || isObstacle) {
+        this.el.accuracyText.textContent = snap.hasAccuracySample ? `${snap.accuracy}%` : "--%";
+      }
+
+      // Phase 4 Obstacle Warning Status HUD
+      if (isObstacle && snap.obstacleStatus) {
+        const os = snap.obstacleStatus;
+        this.el.obstacleCard.classList.remove("warn", "danger", "info");
+        if (os.level === "warn" || os.level === "danger" || os.level === "info") {
+          this.el.obstacleCard.classList.add(os.level);
+        }
+        this.el.obstacleStatus.textContent = os.label;
+      }
+
+      // Overall Progress bar & pips
+      const pct = Math.min(100, (snap.matchesCompleted / snap.requiredMatches) * 100);
+      this.el.matches.textContent = `${snap.matchesCompleted} / ${snap.requiredMatches}`;
+      this.el.progressTrack.setAttribute("aria-valuenow", String(snap.matchesCompleted));
+      this.el.progressFill.style.width = `${pct}%`;
+      Array.from(this.el.progressPips.children).forEach((pip, idx) => {
+        pip.classList.toggle("filled", idx < snap.matchesCompleted);
+      });
+
+      // Dynamic Objectives checklist
+      const matchCountEl = document.getElementById("obj-match-count");
+      if (matchCountEl) matchCountEl.textContent = String(Math.min(snap.matchesCompleted, snap.requiredMatches));
+
+      if (isObstacle) {
+        const p1CountEl = document.getElementById("obj-p1-count");
+        const p2CountEl = document.getElementById("obj-p2-count");
+        const dbCountEl = document.getElementById("obj-db-count");
+        if (p1CountEl) p1CountEl.textContent = String(Math.min(snap.platforms[0].matches, 3));
+        if (p2CountEl) p2CountEl.textContent = String(Math.min(snap.platforms[1].matches, 3));
+        if (dbCountEl) dbCountEl.textContent = String(Math.min(snap.depthBarriersCleared, 2));
+      } else if (isTempo && snap.tempo) {
+        const p1n = document.getElementById("obj-p1n-count");
+        const p2f = document.getElementById("obj-p2f-count");
+        const alt = document.getElementById("obj-alt-count");
+        if (p1n) p1n.textContent = String(Math.min(snap.tempo.p1NormalMatches, 3));
+        if (p2f) p2f.textContent = String(Math.min(snap.tempo.p2FastMatches, 3));
+        if (alt) alt.textContent = String(Math.min(snap.tempo.alternatingMatches, 4));
+      } else if (isDual) {
+        const p1CountEl = document.getElementById("obj-p1-count");
+        const p2CountEl = document.getElementById("obj-p2-count");
+        if (p1CountEl) p1CountEl.textContent = String(Math.min(snap.platforms[0].matches, 3));
+        if (p2CountEl) p2CountEl.textContent = String(Math.min(snap.platforms[1].matches, 3));
+      }
+
+      let foundFirstIncomplete = false;
+      this.el.objectivesList.querySelectorAll(".obj-item").forEach((item) => {
+        const key = item.getAttribute("data-obj");
+        const done = Boolean(snap.objectives[key]);
+        item.classList.toggle("done", done);
+        if (!done && !foundFirstIncomplete) {
+          item.classList.add("active");
+          foundFirstIncomplete = true;
+        } else {
+          item.classList.remove("active");
+        }
+      });
+
+      // Resonance & Sync Buttons
+      this.el.resonanceFill.style.width = `${snap.resonancePct}%`;
+      this.el.cadencePct.textContent = `${snap.resonancePct}%`;
+
+      const canSync = snap.state === "playing";
+      if (isDual) {
+        this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
+        this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
+      } else {
+        this.el.btnSync.disabled = !canSync;
+        this.el.btnSync.classList.toggle("ready-cadence", canSync && snap.cadenceLocked && !snap.inBeatWindow);
+        this.el.btnSync.classList.toggle("beat-window", canSync && snap.inBeatWindow);
+
+        if (!canSync) {
+          this.el.syncLabel.textContent = "SYNC PULSE";
+          this.el.syncHint.textContent = "Press Start to begin";
+        } else if (snap.inBeatWindow) {
+          this.el.syncLabel.textContent = "TAP SYNC NOW!";
+          this.el.syncHint.textContent = "Beat aligned — Space or Click";
+        } else if (snap.cadenceLocked) {
+          this.el.syncLabel.textContent = "WAIT FOR BEAT...";
+          this.el.syncHint.textContent = "Trigger when platform crosses center";
+        } else {
+          this.el.syncLabel.textContent = "ALIGN WEIGHTS";
+          this.el.syncHint.textContent = "Slide W1 & W2 into target bands";
+        }
+      }
+    }
+
+    updateDualSyncButton(btn, labelEl, hintEl, plat, canSync, keyHint) {
+      btn.disabled = !canSync;
+      btn.classList.toggle("ready-cadence", canSync && plat.cadenceLocked && !plat.inBeatWindow);
+      btn.classList.toggle("beat-window", canSync && plat.inBeatWindow);
+
+      if (!canSync) {
+        labelEl.textContent = `SYNC P${plat.id}`;
+        hintEl.textContent = `W${plat.id} · Key ${keyHint}`;
+      } else if (plat.inBeatWindow) {
+        labelEl.textContent = `SYNC P${plat.id} NOW!`;
+        hintEl.textContent = `Beat aligned · [${keyHint}]`;
+      } else if (plat.cadenceLocked) {
+        labelEl.textContent = `P${plat.id} WAIT BEAT`;
+        hintEl.textContent = `Watch center gate · [${keyHint}]`;
+      } else {
+        labelEl.textContent = `ALIGN W${plat.id}`;
+        hintEl.textContent = `Slide W${plat.id} to band · [${keyHint}]`;
+      }
+    }
+
+    showCompletion(result) {
+      const phase = this.engine.phase;
+      const isTempo = phase.mode === "tempo";
+      const isObstacle = phase.mode === "obstacle";
+
+      if (isObstacle) {
+        this.el.completeTitle.textContent = "LEVEL 1 COMPLETED!";
+        this.el.completeSubtitle.textContent = "PHASE 4 – ABYSSAL OBSTACLE CHALLENGE COMPLETED!";
+        this.el.completeSubtitle.classList.remove("hidden");
+      } else {
+        this.el.completeTitle.textContent = `LEVEL ${phase.level} – PHASE ${phase.phase} COMPLETED!`;
+        this.el.completeSubtitle.classList.add("hidden");
+      }
+
+      this.el.statScore.textContent = String(result.score);
+      this.el.statCombo.textContent = `${result.highestCombo}x`;
+      this.el.statMatches.textContent = String(result.matchesCompleted);
+      this.el.statTime.textContent = `${result.completionTime.toFixed(1)}s`;
+
+      this.el.statAccuracyBox.classList.toggle("hidden", !(isTempo || isObstacle));
+      this.el.statBallastBox.classList.toggle("hidden", !isObstacle);
+      this.el.statMatchesBox.classList.toggle("hidden", isObstacle);
+      this.el.completeStatsGrid.classList.toggle("stats-grid-5", isTempo || isObstacle);
+      this.el.completeStatsGrid.classList.toggle("stats-grid-4", !(isTempo || isObstacle));
+
+      if (isTempo || isObstacle) {
+        this.el.statAccuracy.textContent = `${result.accuracy}%`;
+      }
+      if (isObstacle) {
+        this.el.statBallast.textContent = `${result.ballastEnergy}%`;
+      }
+
+      this.el.completeStars.forEach((star, idx) => {
+        star.classList.toggle("earned", idx < result.stars);
+      });
+
+      const nextPhase = phase.nextPhaseId ? this.registry.getById(phase.nextPhaseId) : null;
+      if (isObstacle) {
+        this.el.unlockBanner.innerHTML = "🔓 <strong>Level 2 &amp; Phase 5</strong> Unlocked in Expedition Progress!";
+        this.el.btnNextPhase.textContent = "Continue to Level 2 →";
+      } else if (nextPhase) {
+        this.el.unlockBanner.innerHTML = `🔓 Level ${nextPhase.level} – Phase ${nextPhase.phase}: <strong>${nextPhase.name}</strong> Unlocked!`;
+        this.el.btnNextPhase.textContent = nextPhase.implemented ? `Play Phase ${nextPhase.phase} →` : `View Unlocked Phase ${nextPhase.phase} →`;
+      } else {
+        this.el.unlockBanner.innerHTML = "🏆 All available phases completed!";
+      }
+    }
+
+    showGameOver(snap) {
+      this.el.goMatches.textContent = `${snap.matchesCompleted} / ${snap.requiredMatches}`;
+      this.el.goScore.textContent = String(snap.score);
+      this.el.goCombo.textContent = `${snap.highestCombo}x`;
+    }
+  }
+
+  NautilusGame.HudController = HudController;
+})(window);
