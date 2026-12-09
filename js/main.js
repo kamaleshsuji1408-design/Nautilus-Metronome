@@ -11,7 +11,7 @@
   function init() {
     const registry = NautilusGame.PhaseRegistry;
     const storage = NautilusGame.Storage;
-    const initialPhase = registry.getById("L3P9") || registry.getById("L2P8") || registry.getById("L1P1");
+    const initialPhase = registry.getById("L3P10") || registry.getById("L3P9") || registry.getById("L1P1");
 
     const sound = new NautilusGame.SoundEngine(storage.isMuted());
     const engine = new NautilusGame.GameEngine(initialPhase, sound, storage);
@@ -127,6 +127,11 @@
         if (engine.state === "playing" && engine.isPrecisionMode()) {
           e.preventDefault();
           engine.nudgeNode(2, 0.04);
+        }
+      } else if (e.code === "KeyQ" || e.code === "KeyF") {
+        if (engine.state === "playing" && engine.isPressureMode()) {
+          e.preventDefault();
+          engine.stabilizePressure();
         }
       } else if (e.code === "KeyP" || e.code === "Escape") {
         if (engine.state === "playing" || engine.state === "paused") {

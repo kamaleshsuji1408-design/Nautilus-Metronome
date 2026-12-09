@@ -552,7 +552,65 @@
         ]
       }
     },
-    { id: "L3P10", level: 3, phase: 10, name: "Thermal Eddy", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P11" },
+    // Level 3 – Phase 10 (Pressure Chamber Challenge)
+    {
+      id: "L3P10",
+      level: 3,
+      phase: 10,
+      name: "Pressure Chamber Challenge",
+      difficulty: "Hard",
+      category: "Pressure and Resource Management",
+      environment: "Deep Abyss Pressure Chamber",
+      implemented: true,
+      mode: "pressure",
+      unlockedByDefault: true,
+      nextPhaseId: "L3P11",
+      briefing: {
+        description:
+          "Operate three synchronization platforms inside the Deep Abyss Pressure Chamber. Counter Pressure Surges, Drops, and Fluctuations using Ballast Stabilization while landing 15 matches.",
+        steps: [
+          "Sync P1 (4×), P2 (4×), and P3 (4×) as chamber pressure shifts between Low, Medium, and High.",
+          "Tap STABILIZE (or press Q) when pressure spikes to keep stability high.",
+          "Complete 3 stable-pressure sequences (+200 bonus) and 15 total matches in 170s."
+        ]
+      },
+      rules: {
+        durationSeconds: 170,
+        requiredMatches: 15,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredStableSeq: 3,
+        basePoints: 100,
+        perfectBonus: 50,
+        stableSeqBonus: 200,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        eventWarningDuration: 2.0,
+        eventInterval: 11.0,
+        initialWeights: { node1: 0.28, node2: 0.72, node3: 0.24 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.75, response: 15, minPos: 0.16, maxPos: 0.84, weightTag: "LOW-P" },
+          { id: 2, label: "W2", mass: 1.0, response: 11, minPos: 0.12, maxPos: 0.88, weightTag: "MED-P" },
+          { id: 3, label: "W3", mass: 1.35, response: 7.5, minPos: 0.06, maxPos: 0.94, weightTag: "HIGH-P" }
+        ],
+        stagesP1: [
+          { target: 0.48, platformFreq: 0.46, gateWidth: 0.38, currentScale: 0.06, label: "Chamber P1-A" },
+          { target: 0.64, platformFreq: 0.50, gateWidth: 0.38, currentScale: 0.06, label: "Chamber P1-B" },
+          { target: 0.34, platformFreq: 0.48, gateWidth: 0.38, currentScale: 0.06, label: "Chamber P1-C" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.56, gateWidth: 0.30, currentScale: 0.12, label: "Chamber P2-A" },
+          { target: 0.66, platformFreq: 0.60, gateWidth: 0.30, currentScale: 0.12, label: "Chamber P2-B" },
+          { target: 0.48, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.12, label: "Chamber P2-C" }
+        ],
+        stagesP3: [
+          { target: 0.72, platformFreq: 0.64, gateWidth: 0.24, currentScale: 0.18, label: "Chamber P3-A" },
+          { target: 0.28, platformFreq: 0.70, gateWidth: 0.24, currentScale: 0.18, label: "Chamber P3-B" },
+          { target: 0.54, platformFreq: 0.66, gateWidth: 0.24, currentScale: 0.18, label: "Chamber P3-C" }
+        ]
+      }
+    },
     { id: "L3P11", level: 3, phase: 11, name: "Pressure Valve", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P12" },
     { id: "L3P12", level: 3, phase: 12, name: "Abyssal Tide", difficulty: "Expert", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P13" },
     // Level 4 (Phases 13..16)

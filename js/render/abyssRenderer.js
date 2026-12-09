@@ -752,6 +752,44 @@
       if (eng.mode === "hazard") {
         this.drawPhase9Hazards(ctx, t);
       }
+
+      // Phase 10 Pressure Chamber Pipes & Warning
+      if (eng.mode === "pressure") {
+        this.drawPhase10Pressure(ctx, w, h, t);
+      }
+    }
+
+    drawPhase10Pressure(ctx, w, h, t) {
+      const eng = this.engine;
+      const pr = eng.pressure;
+      const lay = this.getLayout();
+      const bLast = lay.bridges[lay.bridges.length - 1];
+
+      // Glowing pressure pipes along left/right edges
+      const pipeColor =
+        pr.mode === "high" ? "rgba(251, 113, 133, 0.45)" : pr.mode === "medium" ? "rgba(251, 191, 36, 0.35)" : "rgba(56, 189, 248, 0.35)";
+      ctx.save();
+      ctx.strokeStyle = pipeColor;
+      ctx.lineWidth = 6;
+      [28, w - 28].forEach((px) => {
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+        ctx.stroke();
+      });
+
+      if (pr.pendingEvent) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `⚠ PRESSURE ${pr.pendingEvent.toUpperCase()} IN ${pr.warningTimer.toFixed(1)}s`,
+          lay.centerX,
+          bLast.y + 30
+        );
+      }
+      ctx.restore();
     }
 
     drawPhase9Hazards(ctx, t) {
