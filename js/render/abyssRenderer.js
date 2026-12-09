@@ -764,7 +764,7 @@
       }
 
       // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
-      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop" || eng.mode === "core") {
+      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop" || eng.mode === "core" || eng.mode === "guardian") {
         this.drawPhase13Quantum(ctx, t);
       }
       if (eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop" || eng.mode === "core") {
@@ -776,9 +776,53 @@
       if (eng.mode === "timeloop") {
         this.drawPhase16TimeLoop(ctx, t);
       }
-      if (eng.mode === "core") {
+      if (eng.mode === "core" || eng.mode === "guardian") {
         this.drawPhase17Core(ctx, t);
       }
+      if (eng.mode === "guardian") {
+        this.drawPhase18Guardian(ctx, t);
+      }
+    }
+
+    drawPhase18Guardian(ctx, t) {
+      const eng = this.engine;
+      const g = eng.guardian;
+      if (!g) return;
+      const lay = this.getLayout();
+      const bLast = lay.bridges[lay.bridges.length - 1];
+
+      ctx.save();
+      // Ancient Guardian hologram silhouette above the core
+      const gx = lay.centerX;
+      const gy = lay.bridges[0].y - 34;
+      const active = g.activePulseTimer > 0;
+      ctx.strokeStyle = active ? "rgba(192, 132, 252, 0.78)" : "rgba(56, 189, 248, 0.45)";
+      ctx.lineWidth = active ? 2.8 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - 18);
+      ctx.lineTo(gx + 22, gy);
+      ctx.lineTo(gx, gy + 18);
+      ctx.lineTo(gx - 22, gy);
+      ctx.closePath();
+      ctx.stroke();
+
+      if (active) {
+        const wave = 40 + ((4.5 - g.activePulseTimer) * 28) % 95;
+        ctx.strokeStyle = "rgba(167, 139, 250, 0.45)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, lay.bridges[1].y, wave, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (g.warningTimer > 0) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`⚠ GUARDIAN PULSE IN ${g.warningTimer.toFixed(1)}s`, lay.centerX, bLast.y + 48);
+      }
+      ctx.restore();
     }
 
     drawPhase17Core(ctx, t) {

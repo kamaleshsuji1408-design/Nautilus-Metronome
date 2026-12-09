@@ -99,7 +99,7 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core";
+      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian";
     }
 
     isEchoMode() {
@@ -115,7 +115,11 @@
     }
 
     isCoreMode() {
-      return this.mode === "core";
+      return this.mode === "core" || this.mode === "guardian";
+    }
+
+    isGuardianMode() {
+      return this.mode === "guardian";
     }
 
     setPhase(phaseConfig) {
@@ -278,6 +282,13 @@
         chambersActivated: 0,
         coreActivated: false
       };
+      this.guardian = {
+        energy: 25,
+        pulsesAdapted: 0,
+        pulseTimer: 9.0,
+        warningTimer: 0,
+        activePulseTimer: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -337,7 +348,15 @@
         ];
       }
 
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -745,7 +764,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -866,7 +893,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isCoreMode()) {
+        if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -1109,7 +1144,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
+      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1908,7 +1943,15 @@
 
       let echoBonus = 0;
       let echoTag = "";
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -1973,7 +2016,15 @@
         message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2010,7 +2061,15 @@
         }
       }
 
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2035,7 +2094,15 @@
         }
       }
 
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.core.energy = Math.min(100, this.core.energy + 6);
         if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.chamber1) {
           this.objectives.chamber1 = true;
@@ -2078,7 +2145,37 @@
         }
       }
 
-      const allComplete = this.isCoreMode()
+      if (this.isGuardianMode()) {
+        this.guardian.energy = Math.min(100, this.guardian.energy + 5);
+        if (this.guardian.activePulseTimer > 0) {
+          this.guardian.pulsesAdapted += 1;
+          this.score += this.rules.guardianBonus || 140;
+          if (this.guardian.pulsesAdapted >= this.rules.requiredGuardianPulses && !this.objectives.guardian8) {
+            this.objectives.guardian8 = true;
+            this.emit("objective", { key: "guardian8" });
+          }
+        }
+        if (this.matchesCompleted >= this.rules.requiredMatches && !this.objectives.matches18) {
+          this.objectives.matches18 = true;
+          this.emit("objective", { key: "matches18" });
+        }
+        if (this.tripleSeq.sequencesCompleted >= this.rules.requiredSequences && !this.objectives.sequences6) {
+          this.objectives.sequences6 = true;
+          this.emit("objective", { key: "sequences6" });
+        }
+        if (this.core.chambersActivated >= 3 && !this.objectives.chambers3) {
+          this.objectives.chambers3 = true;
+          this.emit("objective", { key: "chambers3" });
+        }
+      }
+
+      const allComplete = this.isGuardianMode()
+        ? this.objectives.matches18 &&
+          this.objectives.sequences6 &&
+          this.objectives.guardian8 &&
+          this.objectives.chambers3 &&
+          this.objectives.stability85
+        : this.isCoreMode()
         ? this.objectives.chamber1 &&
           this.objectives.chamber2 &&
           this.objectives.chamber3 &&
@@ -2228,6 +2325,33 @@
       this.emit("feedback", { kind: "success", message: `✓ Chrono Reactor Stabilized! +${bonus} pts` });
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    updateGuardianSystem(dt) {
+      const g = this.guardian;
+      if (g.activePulseTimer > 0) {
+        g.activePulseTimer = Math.max(0, g.activePulseTimer - dt);
+      } else if (g.warningTimer > 0) {
+        g.warningTimer = Math.max(0, g.warningTimer - dt);
+        if (g.warningTimer <= 0) {
+          g.activePulseTimer = 4.5;
+          g.pulseTimer = Math.max(6.0, 9.5 - g.pulsesAdapted * 0.35);
+          this.sound.playWarning();
+          this.floatingTexts.push({
+            text: "GUARDIAN PULSE ACTIVE!",
+            xNorm: 0.5,
+            yNorm: 0.20,
+            life: 1.0,
+            color: "#a78bfa"
+          });
+        }
+      } else {
+        g.pulseTimer -= dt;
+        if (g.pulseTimer <= 2.2) {
+          g.warningTimer = 2.2;
+          this.sound.playWarning();
+        }
+      }
     }
 
     updateCoreSystem(dt) {
@@ -2704,7 +2828,15 @@
     }
 
     stabilizePressure() {
-      if (this.isCoreMode()) {
+      if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -3918,7 +4050,7 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
+      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian") {
         this.updateQuantumSystem(dt);
         if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
           this.updateEchoSystem(dt);
@@ -3929,8 +4061,11 @@
         if (this.mode === "timeloop") {
           this.updateTimeLoopSystem(dt);
         }
-        if (this.mode === "core") {
+        if (this.mode === "core" || this.mode === "guardian") {
           this.updateCoreSystem(dt);
+        }
+        if (this.mode === "guardian") {
+          this.updateGuardianSystem(dt);
         }
       }
 
@@ -3940,7 +4075,15 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isCoreMode()) {
+          if (this.isGuardianMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences6: false,
+          guardian8: false,
+          chambers3: false,
+          stability85: false
+        };
+      } else if (this.isCoreMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -4261,6 +4404,7 @@
         loopCycles: this.timeloop.cycle,
         coreEnergy: Math.round(this.core.energy),
         chambersActivated: this.core.chambersActivated,
+        guardianPulsesAdapted: this.guardian.pulsesAdapted,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -4413,6 +4557,14 @@
               state: this.core.state,
               chambersActivated: this.core.chambersActivated,
               coreActivated: this.core.coreActivated
+            }
+          : null,
+        guardian: this.isGuardianMode()
+          ? {
+              energy: Math.round(this.guardian.energy),
+              pulsesAdapted: this.guardian.pulsesAdapted,
+              warningTimer: this.guardian.warningTimer,
+              activePulseTimer: this.guardian.activePulseTimer
             }
           : null,
         tripleSeq:
