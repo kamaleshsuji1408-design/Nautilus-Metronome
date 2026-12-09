@@ -764,12 +764,50 @@
       }
 
       // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
-      if (eng.mode === "quantum" || eng.mode === "echo") {
+      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono") {
         this.drawPhase13Quantum(ctx, t);
       }
-      if (eng.mode === "echo") {
+      if (eng.mode === "echo" || eng.mode === "chrono") {
         this.drawPhase14Echo(ctx, t);
       }
+      if (eng.mode === "chrono") {
+        this.drawPhase15Chrono(ctx, t);
+      }
+    }
+
+    drawPhase15Chrono(ctx, t) {
+      const eng = this.engine;
+      const r = eng.reactor;
+      if (!r) return;
+      const lay = this.getLayout();
+      const bLast = lay.bridges[lay.bridges.length - 1];
+      const isOverload = r.state === "overload";
+      const isWarn = r.state === "warning";
+
+      ctx.save();
+      const coreColor = isOverload
+        ? "rgba(244, 63, 94, 0.45)"
+        : isWarn
+          ? "rgba(251, 191, 36, 0.38)"
+          : "rgba(34, 211, 238, 0.30)";
+      const rad = 36 + (r.energy / 100) * 34 + Math.sin(t * (isOverload ? 10 : 3)) * 5;
+      ctx.strokeStyle = coreColor;
+      ctx.lineWidth = isOverload ? 3.5 : 2;
+      ctx.beginPath();
+      ctx.arc(lay.centerX, lay.bridges[1].y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (isOverload || isWarn) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 18);
+        ctx.fillStyle = isOverload ? `rgba(244, 63, 94, ${0.95 * pulse})` : `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        const msg = isOverload
+          ? `⚠ CHRONO REACTOR OVERLOAD (${Math.round(r.energy)}%) — STABILIZE!`
+          : `⚠ REACTOR WARNING (${Math.round(r.energy)}%) — OVERLOAD IN ${r.warningTimer.toFixed(1)}s`;
+        ctx.fillText(msg, lay.centerX, bLast.y + 48);
+      }
+      ctx.restore();
     }
 
     drawPhase14Echo(ctx, t) {

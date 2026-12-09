@@ -99,11 +99,15 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum" || this.mode === "echo";
+      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono";
     }
 
     isEchoMode() {
-      return this.mode === "echo";
+      return this.mode === "echo" || this.mode === "chrono";
+    }
+
+    isChronoMode() {
+      return this.mode === "chrono";
     }
 
     setPhase(phaseConfig) {
@@ -247,6 +251,13 @@
         maxConsecutiveEchoSyncs: 0,
         missedEchoes: 0
       };
+      this.reactor = {
+        energy: 35,
+        state: "normal", // normal | warning | overload
+        stabilizations: 0,
+        warningTimer: 0,
+        overloadTimer: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -306,7 +317,17 @@
         ];
       }
 
-      if (this.isEchoMode()) {
+      if (this.isChronoMode()) {
+        this.objectives = {
+          p1Matches5: false,
+          p2Matches5: false,
+          p3Matches5: false,
+          reactor4: false,
+          echoes8: false,
+          sequences4: false,
+          stability75: false
+        };
+      } else if (this.isEchoMode()) {
         this.objectives = {
           matches18: false,
           sequences4: false,
@@ -686,7 +707,17 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isEchoMode()) {
+      if (this.isChronoMode()) {
+        this.objectives = {
+          p1Matches5: false,
+          p2Matches5: false,
+          p3Matches5: false,
+          reactor4: false,
+          echoes8: false,
+          sequences4: false,
+          stability75: false
+        };
+      } else if (this.isEchoMode()) {
         this.objectives = {
           matches18: false,
           sequences4: false,
@@ -779,7 +810,17 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isEchoMode()) {
+        if (this.isChronoMode()) {
+        this.objectives = {
+          p1Matches5: false,
+          p2Matches5: false,
+          p3Matches5: false,
+          reactor4: false,
+          echoes8: false,
+          sequences4: false,
+          stability75: false
+        };
+      } else if (this.isEchoMode()) {
         this.objectives = {
           matches18: false,
           sequences4: false,
@@ -994,7 +1035,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum" || this.mode === "echo") {
+      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1793,7 +1834,17 @@
 
       let echoBonus = 0;
       let echoTag = "";
-      if (this.isEchoMode()) {
+      if (this.isChronoMode()) {
+        this.objectives = {
+          p1Matches5: false,
+          p2Matches5: false,
+          p3Matches5: false,
+          reactor4: false,
+          echoes8: false,
+          sequences4: false,
+          stability75: false
+        };
+      } else if (this.isEchoMode()) {
         const echoRes = this.resolveEchoOnSync(plat.id);
         echoBonus = echoRes.bonus;
         echoTag = echoRes.tag;
@@ -1830,17 +1881,44 @@
         message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      const allComplete = this.isEchoMode()
-        ? this.objectives.matches18 &&
+      if (this.isChronoMode()) {
+        if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.p1Matches5) {
+          this.objectives.p1Matches5 = true;
+          this.emit("objective", { key: "p1Matches5" });
+        }
+        if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.p2Matches5) {
+          this.objectives.p2Matches5 = true;
+          this.emit("objective", { key: "p2Matches5" });
+        }
+        if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.p3Matches5) {
+          this.objectives.p3Matches5 = true;
+          this.emit("objective", { key: "p3Matches5" });
+        }
+        if (this.echo.echoesManaged >= this.rules.requiredEchoes && !this.objectives.echoes8) {
+          this.objectives.echoes8 = true;
+          this.emit("objective", { key: "echoes8" });
+        }
+      }
+
+      const allComplete = this.isChronoMode()
+        ? this.objectives.p1Matches5 &&
+          this.objectives.p2Matches5 &&
+          this.objectives.p3Matches5 &&
+          this.objectives.reactor4 &&
+          this.objectives.echoes8 &&
           this.objectives.sequences4 &&
-          this.objectives.echoes6 &&
-          this.objectives.consecutiveEcho3 &&
           this.objectives.stability75
-        : this.objectives.p1Matches4 &&
-          this.objectives.p2Matches4 &&
-          this.objectives.p3Matches4 &&
-          this.objectives.sequences4 &&
-          this.objectives.stability80;
+        : this.isEchoMode()
+          ? this.objectives.matches18 &&
+            this.objectives.sequences4 &&
+            this.objectives.echoes6 &&
+            this.objectives.consecutiveEcho3 &&
+            this.objectives.stability75
+          : this.objectives.p1Matches4 &&
+            this.objectives.p2Matches4 &&
+            this.objectives.p3Matches4 &&
+            this.objectives.sequences4 &&
+            this.objectives.stability80;
 
       if (allComplete) {
         this.state = "completing";
@@ -1925,6 +2003,58 @@
       if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability75) {
         this.objectives.stability75 = true;
         this.emit("objective", { key: "stability75" });
+      }
+    }
+
+    stabilizeReactor() {
+      if (this.state !== "playing" || !this.isChronoMode()) return false;
+      if (this.ballastEnergy < 10) {
+        this.sound.playWarning();
+        this.emit("feedback", { kind: "warn", message: "Low Ballast Energy! Sync platforms to recharge." });
+        return false;
+      }
+      const r = this.reactor;
+      this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+      r.energy = Math.max(15, r.energy - 38);
+      r.state = "normal";
+      r.warningTimer = 0;
+      r.overloadTimer = 0;
+      r.stabilizations += 1;
+      const bonus = this.rules.reactorStabilizeBonus || 200;
+      this.score += bonus;
+      this.quantum.stabilityPct = Math.min(100, this.quantum.stabilityPct + 12);
+      if (r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.reactor4) {
+        this.objectives.reactor4 = true;
+        this.emit("objective", { key: "reactor4" });
+      }
+      this.sound.playLockAcquire();
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.75, target: 2 });
+      this.emit("feedback", { kind: "success", message: `✓ Chrono Reactor Stabilized! +${bonus} pts` });
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    updateChronoSystem(dt) {
+      const r = this.reactor;
+      r.energy = Math.min(100, r.energy + dt * 3.8);
+      if (r.energy >= 85) {
+        if (r.state !== "overload") {
+          r.state = "overload";
+          r.overloadTimer = 0;
+          this.sound.playWarning();
+          this.emit("feedback", { kind: "warn", message: "⚠ CHRONO REACTOR OVERLOAD! Stabilize now!" });
+        }
+        r.overloadTimer += dt;
+        this.quantum.stabilityPct = Math.max(0, this.quantum.stabilityPct - dt * 2.2);
+      } else if (r.energy >= 62) {
+        if (r.state === "normal") {
+          this.sound.playWarning();
+        }
+        r.state = "warning";
+        r.warningTimer = Math.max(0, (85 - r.energy) / 3.8);
+      } else {
+        r.state = "normal";
+        r.warningTimer = 0;
       }
     }
 
@@ -2344,6 +2474,9 @@
     }
 
     stabilizePressure() {
+      if (this.isChronoMode()) {
+        return this.stabilizeReactor();
+      }
       if (this.state !== "playing" || !this.isPressureMode()) return false;
       if (this.ballastEnergy < 10) {
         this.sound.playWarning();
@@ -3537,10 +3670,13 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum" || this.mode === "echo") {
+      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono") {
         this.updateQuantumSystem(dt);
-        if (this.mode === "echo") {
+        if (this.mode === "echo" || this.mode === "chrono") {
           this.updateEchoSystem(dt);
+        }
+        if (this.mode === "chrono") {
+          this.updateChronoSystem(dt);
         }
       }
 
@@ -3550,7 +3686,17 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isEchoMode()) {
+          if (this.isChronoMode()) {
+        this.objectives = {
+          p1Matches5: false,
+          p2Matches5: false,
+          p3Matches5: false,
+          reactor4: false,
+          echoes8: false,
+          sequences4: false,
+          stability75: false
+        };
+      } else if (this.isEchoMode()) {
         this.objectives = {
           matches18: false,
           sequences4: false,
@@ -3839,6 +3985,7 @@
         quantumStability: Math.round(this.quantum.stabilityPct),
         echoesManaged: this.echo.echoesManaged,
         maxConsecutiveEchoSyncs: this.echo.maxConsecutiveEchoSyncs,
+        reactorStabilizations: this.reactor.stabilizations,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -3967,6 +4114,14 @@
               consecutiveEchoSyncs: this.echo.consecutiveEchoSyncs,
               maxConsecutiveEchoSyncs: this.echo.maxConsecutiveEchoSyncs,
               missedEchoes: this.echo.missedEchoes
+            }
+          : null,
+        reactor: this.isChronoMode()
+          ? {
+              energy: Math.round(this.reactor.energy),
+              state: this.reactor.state,
+              stabilizations: this.reactor.stabilizations,
+              warningTimer: this.reactor.warningTimer
             }
           : null,
         tripleSeq:
