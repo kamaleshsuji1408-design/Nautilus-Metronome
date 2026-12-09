@@ -46,6 +46,9 @@
         reactorCard: document.getElementById("hud-reactor-card"),
         reactorVal: document.getElementById("hud-reactor-val"),
         reactorSub: document.getElementById("hud-reactor-sub"),
+        loopCard: document.getElementById("hud-loop-card"),
+        loopVal: document.getElementById("hud-loop-val"),
+        loopSub: document.getElementById("hud-loop-sub"),
         platCard: document.getElementById("hud-plat-card"),
         p1Progress: document.getElementById("hud-p1-progress"),
         p2Progress: document.getElementById("hud-p2-progress"),
@@ -156,6 +159,8 @@
         statEcho: document.getElementById("stat-echo"),
         statReactorBox: document.getElementById("stat-reactor-box"),
         statReactor: document.getElementById("stat-reactor"),
+        statLoopBox: document.getElementById("stat-loop-box"),
+        statLoop: document.getElementById("stat-loop"),
         statBalanceBox: document.getElementById("stat-balance-box"),
         statBalance: document.getElementById("stat-balance"),
         statMatchesBox: document.getElementById("stat-matches-box"),
@@ -333,29 +338,31 @@
       const isQuantum = phase.mode === "quantum";
       const isEcho = phase.mode === "echo";
       const isChrono = phase.mode === "chrono";
+      const isTimeLoop = phase.mode === "timeloop";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
 
-      // Toggle Phase 2..15 HUD elements
+      // Toggle Phase 2..16 HUD elements
       this.el.platCard.classList.toggle("hidden", !isDual);
-      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono));
-      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono));
+      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
+      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
       this.el.resourceCard.classList.toggle("hidden", !isDual);
-      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono ? "BALLAST" : "ENERGY";
+      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop ? "BALLAST" : "ENERGY";
       this.el.tempoCard.classList.toggle("hidden", !(isTempo || isMultiTempo));
       this.el.obstacleCard.classList.toggle("hidden", !(isObstacle || isHazard || isFinale3));
       this.el.currentCard.classList.toggle("hidden", !(isCurrent || isTriple));
       this.el.pressureCard.classList.toggle("hidden", !(isPressure || isFinale3));
       this.el.magneticCard.classList.toggle("hidden", !(isMagnetic || isFinale3));
-      this.el.quantumCard.classList.toggle("hidden", !(isQuantum || isEcho || isChrono));
-      this.el.echoCard.classList.toggle("hidden", !(isEcho || isChrono));
-      this.el.reactorCard.classList.toggle("hidden", !isChrono);
-      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono));
+      this.el.quantumCard.classList.toggle("hidden", !(isQuantum || isEcho || isChrono || isTimeLoop));
+      this.el.echoCard.classList.toggle("hidden", !(isEcho || isChrono || isTimeLoop));
+      this.el.reactorCard.classList.toggle("hidden", !(isChrono || isTimeLoop));
+      this.el.loopCard.classList.toggle("hidden", !isTimeLoop);
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
       this.el.btnSync.classList.toggle("hidden", isDual);
       this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
-      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono));
-      this.el.btnStabilize.classList.toggle("hidden", !(isPressure || isFinale3 || isChrono));
+      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
+      this.el.btnStabilize.classList.toggle("hidden", !(isPressure || isFinale3 || isChrono || isTimeLoop));
       this.el.btnPolarity.classList.toggle("hidden", !(isMagnetic || isFinale3));
 
       // Rebuild progress pips
@@ -370,7 +377,15 @@
 
       // Build dynamic objectives list
       let objDefs;
-      if (isChrono) {
+      if (isTimeLoop) {
+        objDefs = [
+          { key: "matches20", label: "1. Complete 20 matches", countId: "obj-match-count", max: 20 },
+          { key: "sequences5", label: "2. Triple sequences (5x)", countId: "obj-seq-count", max: 5 },
+          { key: "echoes10", label: "3. Manage 10 echo replays", countId: "obj-echo-count", max: 10 },
+          { key: "reactor5", label: "4. Stabilize Reactor (5x)", countId: "obj-reactor-count", max: 5 },
+          { key: "stability80", label: "5. Maintain 80%+ stability" }
+        ];
+      } else if (isChrono) {
         objDefs = [
           { key: "p1Matches5", label: "1. Sync Platform 1 (5x)", countId: "obj-p1-count", max: 5 },
           { key: "p2Matches5", label: "2. Sync Platform 2 (5x)", countId: "obj-p2-count", max: 5 },
@@ -533,7 +548,7 @@
       playablePhases.forEach((p) => {
         const rec = progress.completedPhases[p.id];
         const card = document.createElement("div");
-        card.className = p.id === "L4P15" ? "phase-select-card featured" : "phase-select-card";
+        card.className = p.id === "L4P16" ? "phase-select-card featured" : "phase-select-card";
 
         const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
         const statsLine = rec
@@ -658,6 +673,7 @@
       const isQuantum = snap.mode === "quantum";
       const isEcho = snap.mode === "echo";
       const isChrono = snap.mode === "chrono";
+      const isTimeLoop = snap.mode === "timeloop";
 
       // Timer
       this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
@@ -673,7 +689,7 @@
 
       // Resource Indicator & Platform counters (Phase 2, 3, 4, 5)
       if (isDual) {
-        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono ? snap.ballastEnergy : snap.resourceEnergy;
+        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop ? snap.ballastEnergy : snap.resourceEnergy;
         this.el.energy.textContent = `${energyVal}%`;
         this.el.resourceCard.classList.toggle("low", energyVal <= 30);
 
@@ -755,7 +771,7 @@
         }
       }
 
-      if ((isQuantum || isEcho || isChrono) && snap.quantum) {
+      if ((isQuantum || isEcho || isChrono || isTimeLoop) && snap.quantum) {
         const q = snap.quantum;
         this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
         this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
@@ -764,11 +780,11 @@
           : `STABILITY ${q.stabilityPct}%`;
       }
 
-      if ((isEcho || isChrono) && snap.echo) {
+      if ((isEcho || isChrono || isTimeLoop) && snap.echo) {
         const ec = snap.echo;
         const nextPulse = ec.pulses.length > 0 ? ec.pulses[0] : null;
         this.el.echoCard.classList.toggle("shifting", Boolean(nextPulse && nextPulse.activeWindow));
-        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isChrono ? 8 : 6}`;
+        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isTimeLoop ? 10 : isChrono ? 8 : 6}`;
         this.el.echoSub.textContent = nextPulse
           ? nextPulse.activeWindow
             ? `P${nextPulse.platformId} ECHO READY!`
@@ -776,11 +792,18 @@
           : `STREAK ${ec.consecutiveEchoSyncs} / 3`;
       }
 
-      if (isChrono && snap.reactor) {
+      if ((isChrono || isTimeLoop) && snap.reactor) {
         const r = snap.reactor;
         this.el.reactorCard.classList.toggle("shifting", r.state !== "normal");
         this.el.reactorVal.textContent = `${r.state.toUpperCase()} ${r.energy}%`;
-        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / 4`;
+        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / ${isTimeLoop ? 5 : 4}`;
+      }
+
+      if (isTimeLoop && snap.timeloop) {
+        const tl = snap.timeloop;
+        const rem = Math.max(0, tl.cycleDuration - tl.cycleTimer);
+        this.el.loopVal.textContent = `CYCLE ${tl.cycle}`;
+        this.el.loopSub.textContent = `${tl.direction === 1 ? "FORWARD" : "INVERTED"} · ${rem.toFixed(1)}s`;
       }
 
       if (isMagnetic && snap.magnetic) {
@@ -823,7 +846,7 @@
         }
       }
 
-      if ((isQuantum || isEcho || isChrono) && snap.quantum) {
+      if ((isQuantum || isEcho || isChrono || isTimeLoop) && snap.quantum) {
         const q = snap.quantum;
         this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
         this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
@@ -832,11 +855,11 @@
           : `STABILITY ${q.stabilityPct}%`;
       }
 
-      if ((isEcho || isChrono) && snap.echo) {
+      if ((isEcho || isChrono || isTimeLoop) && snap.echo) {
         const ec = snap.echo;
         const nextPulse = ec.pulses.length > 0 ? ec.pulses[0] : null;
         this.el.echoCard.classList.toggle("shifting", Boolean(nextPulse && nextPulse.activeWindow));
-        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isChrono ? 8 : 6}`;
+        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isTimeLoop ? 10 : isChrono ? 8 : 6}`;
         this.el.echoSub.textContent = nextPulse
           ? nextPulse.activeWindow
             ? `P${nextPulse.platformId} ECHO READY!`
@@ -844,11 +867,18 @@
           : `STREAK ${ec.consecutiveEchoSyncs} / 3`;
       }
 
-      if (isChrono && snap.reactor) {
+      if ((isChrono || isTimeLoop) && snap.reactor) {
         const r = snap.reactor;
         this.el.reactorCard.classList.toggle("shifting", r.state !== "normal");
         this.el.reactorVal.textContent = `${r.state.toUpperCase()} ${r.energy}%`;
-        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / 4`;
+        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / ${isTimeLoop ? 5 : 4}`;
+      }
+
+      if (isTimeLoop && snap.timeloop) {
+        const tl = snap.timeloop;
+        const rem = Math.max(0, tl.cycleDuration - tl.cycleTimer);
+        this.el.loopVal.textContent = `CYCLE ${tl.cycle}`;
+        this.el.loopSub.textContent = `${tl.direction === 1 ? "FORWARD" : "INVERTED"} · ${rem.toFixed(1)}s`;
       }
 
       if (isMagnetic && snap.magnetic) {
@@ -869,7 +899,7 @@
         this.el.pressureSub.textContent = `STABILITY ${pr.stabilityPct}%`;
       }
 
-      if ((isQuantum || isEcho || isChrono) && snap.quantum) {
+      if ((isQuantum || isEcho || isChrono || isTimeLoop) && snap.quantum) {
         const q = snap.quantum;
         this.el.quantumCard.classList.toggle("shifting", Boolean(q.pendingEvent) || q.unstableTimer > 0);
         this.el.quantumVal.textContent = `${q.state.toUpperCase()} ${q.energy}%`;
@@ -878,11 +908,11 @@
           : `STABILITY ${q.stabilityPct}%`;
       }
 
-      if ((isEcho || isChrono) && snap.echo) {
+      if ((isEcho || isChrono || isTimeLoop) && snap.echo) {
         const ec = snap.echo;
         const nextPulse = ec.pulses.length > 0 ? ec.pulses[0] : null;
         this.el.echoCard.classList.toggle("shifting", Boolean(nextPulse && nextPulse.activeWindow));
-        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isChrono ? 8 : 6}`;
+        this.el.echoVal.textContent = `${ec.echoesManaged} / ${isTimeLoop ? 10 : isChrono ? 8 : 6}`;
         this.el.echoSub.textContent = nextPulse
           ? nextPulse.activeWindow
             ? `P${nextPulse.platformId} ECHO READY!`
@@ -890,11 +920,18 @@
           : `STREAK ${ec.consecutiveEchoSyncs} / 3`;
       }
 
-      if (isChrono && snap.reactor) {
+      if ((isChrono || isTimeLoop) && snap.reactor) {
         const r = snap.reactor;
         this.el.reactorCard.classList.toggle("shifting", r.state !== "normal");
         this.el.reactorVal.textContent = `${r.state.toUpperCase()} ${r.energy}%`;
-        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / 4`;
+        this.el.reactorSub.textContent = `STABILIZED ${r.stabilizations} / ${isTimeLoop ? 5 : 4}`;
+      }
+
+      if (isTimeLoop && snap.timeloop) {
+        const tl = snap.timeloop;
+        const rem = Math.max(0, tl.cycleDuration - tl.cycleTimer);
+        this.el.loopVal.textContent = `CYCLE ${tl.cycle}`;
+        this.el.loopSub.textContent = `${tl.direction === 1 ? "FORWARD" : "INVERTED"} · ${rem.toFixed(1)}s`;
       }
 
       if (isMagnetic && snap.magnetic) {
@@ -999,10 +1036,10 @@
       if (isDual) {
         this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
         this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop) && snap.platforms[2]) {
           this.updateDualSyncButton(this.el.btnSyncP3, this.el.syncP3Label, this.el.syncP3Hint, snap.platforms[2], canSync, "Key 3");
         }
-        if (isPressure || isFinale3 || isChrono) {
+        if (isPressure || isFinale3 || isChrono || isTimeLoop) {
           this.el.btnStabilize.disabled = !canSync || snap.ballastEnergy < 10;
         }
         if (isMagnetic || isFinale3) {
@@ -1093,20 +1130,22 @@
       const isQuantum = phase.mode === "quantum";
       const isEcho = phase.mode === "echo";
       const isChrono = phase.mode === "chrono";
-      this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3 || isQuantum || isEcho || isChrono));
-      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono));
+      const isTimeLoop = phase.mode === "timeloop";
+      this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
+      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop));
       this.el.statSimBox.classList.toggle("hidden", !isMultiTempo);
       this.el.statHfBox.classList.toggle("hidden", !isHazard);
       this.el.statColBox.classList.toggle("hidden", !isHazard);
       this.el.statStabilityBox.classList.toggle("hidden", !isPressure);
-      this.el.statQstabBox.classList.toggle("hidden", !(isQuantum || isEcho || isChrono));
-      this.el.statEchoBox.classList.toggle("hidden", !(isEcho || isChrono));
-      this.el.statReactorBox.classList.toggle("hidden", !isChrono);
+      this.el.statQstabBox.classList.toggle("hidden", !(isQuantum || isEcho || isChrono || isTimeLoop));
+      this.el.statEchoBox.classList.toggle("hidden", !(isEcho || isChrono || isTimeLoop));
+      this.el.statReactorBox.classList.toggle("hidden", !(isChrono || isTimeLoop));
+      this.el.statLoopBox.classList.toggle("hidden", !isTimeLoop);
       this.el.statBalanceBox.classList.toggle("hidden", !isPrecision);
       this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo || isFinale3 || isQuantum || isEcho);
 
       this.el.completeStatsGrid.classList.remove("stats-grid-4", "stats-grid-5", "stats-grid-6");
-      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono) {
+      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop) {
         this.el.completeStatsGrid.classList.add("stats-grid-6");
       } else if (isTempo || isObstacle) {
         this.el.completeStatsGrid.classList.add("stats-grid-5");
@@ -1143,16 +1182,19 @@
       if (isMultiTempo) {
         this.el.statSim.textContent = String(result.simultaneousCount || 0);
       }
-      if (isQuantum || isEcho || isChrono) {
+      if (isQuantum || isEcho || isChrono || isTimeLoop) {
         this.el.statQstab.textContent = `${result.quantumStability || 0}%`;
         this.el.statSeq.textContent = String(result.sequencesCompleted || 0);
         this.el.statPerfect.textContent = String(result.perfectCount || 0);
       }
-      if (isEcho || isChrono) {
+      if (isEcho || isChrono || isTimeLoop) {
         this.el.statEcho.textContent = String(result.echoesManaged || 0);
       }
-      if (isChrono) {
+      if (isChrono || isTimeLoop) {
         this.el.statReactor.textContent = String(result.reactorStabilizations || 0);
+      }
+      if (isTimeLoop) {
+        this.el.statLoop.textContent = String(result.loopCycles || 1);
       }
 
       this.el.completeStars.forEach((star, idx) => {

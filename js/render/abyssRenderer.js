@@ -764,15 +764,34 @@
       }
 
       // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
-      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono") {
+      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop") {
         this.drawPhase13Quantum(ctx, t);
       }
-      if (eng.mode === "echo" || eng.mode === "chrono") {
+      if (eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop") {
         this.drawPhase14Echo(ctx, t);
       }
-      if (eng.mode === "chrono") {
+      if (eng.mode === "chrono" || eng.mode === "timeloop") {
         this.drawPhase15Chrono(ctx, t);
       }
+      if (eng.mode === "timeloop") {
+        this.drawPhase16TimeLoop(ctx, t);
+      }
+    }
+
+    drawPhase16TimeLoop(ctx, t) {
+      const eng = this.engine;
+      const tl = eng.timeloop;
+      if (!tl) return;
+      const lay = this.getLayout();
+      const frac = Math.min(1, tl.cycleTimer / Math.max(1, tl.cycleDuration));
+
+      ctx.save();
+      ctx.strokeStyle = tl.direction === 1 ? "rgba(56, 189, 248, 0.45)" : "rgba(192, 132, 252, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(lay.centerX, lay.bridges[1].y, 92, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawPhase15Chrono(ctx, t) {

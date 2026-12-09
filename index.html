@@ -90,6 +90,13 @@
           <span class="current-strength-sub" id="hud-reactor-sub">STABILIZED 0 / 4</span>
         </div>
 
+        <!-- Phase 16 Time Loop card -->
+        <div class="metric-card current-card hidden" id="hud-loop-card">
+          <span class="metric-label">TIME LOOP</span>
+          <span class="metric-value-sm" id="hud-loop-val">CYCLE 1</span>
+          <span class="current-strength-sub" id="hud-loop-sub">FORWARD · 18.0s</span>
+        </div>
+
         <!-- Phase 7 Pendulum 1, 2, 3 Balance Meters -->
         <div class="metric-card plat-progress-card hidden" id="hud-balance-card">
           <span class="metric-label">BALANCE</span>
@@ -344,6 +351,10 @@
             <div class="stat-box hidden" id="stat-reactor-box">
               <span class="stat-label">REACTOR STABILIZED</span>
               <span class="stat-value" id="stat-reactor">0</span>
+            </div>
+            <div class="stat-box hidden" id="stat-loop-box">
+              <span class="stat-label">LOOP CYCLES</span>
+              <span class="stat-value" id="stat-loop">1</span>
             </div>
             <div class="stat-box hidden" id="stat-balance-box">
               <span class="stat-label">BALANCE ACCURACY</span>
