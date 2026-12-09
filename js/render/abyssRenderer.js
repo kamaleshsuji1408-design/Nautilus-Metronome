@@ -764,9 +764,41 @@
       }
 
       // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
-      if (eng.mode === "quantum") {
+      if (eng.mode === "quantum" || eng.mode === "echo") {
         this.drawPhase13Quantum(ctx, t);
       }
+      if (eng.mode === "echo") {
+        this.drawPhase14Echo(ctx, t);
+      }
+    }
+
+    drawPhase14Echo(ctx, t) {
+      const eng = this.engine;
+      const e = eng.echo;
+      if (!e || !Array.isArray(e.pulses)) return;
+      const lay = this.getLayout();
+
+      ctx.save();
+      e.pulses.forEach((p) => {
+        const bridge = lay.bridges[p.platformId - 1];
+        if (!bridge) return;
+        const norm = Math.max(0, Math.min(1, p.remaining / p.delayTotal));
+        const ringRad = 20 + norm * 48;
+        ctx.strokeStyle = p.activeWindow
+          ? "rgba(56, 189, 248, 0.92)"
+          : "rgba(167, 139, 250, 0.55)";
+        ctx.lineWidth = p.activeWindow ? 3 : 1.6;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, bridge.y, ringRad, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = p.activeWindow ? "#38bdf8" : "#c4b5fd";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.textAlign = "right";
+        const label = p.activeWindow ? `ECHO READY!` : `ECHO ${Math.max(0, p.remaining).toFixed(1)}s`;
+        ctx.fillText(label, lay.centerX - 165, bridge.y + 4);
+      });
+      ctx.restore();
     }
 
     drawPhase13Quantum(ctx, t) {

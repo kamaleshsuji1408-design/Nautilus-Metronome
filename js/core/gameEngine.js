@@ -99,7 +99,11 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum";
+      return this.mode === "quantum" || this.mode === "echo";
+    }
+
+    isEchoMode() {
+      return this.mode === "echo";
     }
 
     setPhase(phaseConfig) {
@@ -228,12 +232,20 @@
       this.quantum = {
         energy: 40,
         state: "charging", // charging | resonance | stabilization
-        stabilityPct: 68,
+        stabilityPct: this.isEchoMode() ? 78 : 68,
         pendingEvent: null,
         activeEvent: null,
         eventTimer: 0,
         warningTimer: 0,
         unstableTimer: 0
+      };
+      this.echo = {
+        pulses: [], // { id, platformId, delayTotal, remaining, activeWindow, resolved }
+        nextId: 1,
+        echoesManaged: 0,
+        consecutiveEchoSyncs: 0,
+        maxConsecutiveEchoSyncs: 0,
+        missedEchoes: 0
       };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
@@ -294,7 +306,15 @@
         ];
       }
 
-      if (this.isQuantumMode()) {
+      if (this.isEchoMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences4: false,
+          echoes6: false,
+          consecutiveEcho3: false,
+          stability75: false
+        };
+      } else if (this.isQuantumMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -666,7 +686,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isQuantumMode()) {
+      if (this.isEchoMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences4: false,
+          echoes6: false,
+          consecutiveEcho3: false,
+          stability75: false
+        };
+      } else if (this.isQuantumMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -751,7 +779,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isQuantumMode()) {
+        if (this.isEchoMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences4: false,
+          echoes6: false,
+          consecutiveEcho3: false,
+          stability75: false
+        };
+      } else if (this.isQuantumMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -958,7 +994,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum") {
+      if (this.mode === "quantum" || this.mode === "echo") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1755,9 +1791,26 @@
         }
       }
 
+      let echoBonus = 0;
+      let echoTag = "";
+      if (this.isEchoMode()) {
+        const echoRes = this.resolveEchoOnSync(plat.id);
+        echoBonus = echoRes.bonus;
+        echoTag = echoRes.tag;
+        this.scheduleEchoPulse(plat.id);
+        if (this.matchesCompleted >= this.rules.requiredMatches && !this.objectives.matches18) {
+          this.objectives.matches18 = true;
+          this.emit("objective", { key: "matches18" });
+        }
+        if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability75) {
+          this.objectives.stability75 = true;
+          this.emit("objective", { key: "stability75" });
+        }
+      }
+
       const bonus = isPerfect ? this.rules.perfectBonus : 0;
       const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
-      const points = Math.round((this.rules.basePoints + bonus) * mult) + seqBonus;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + seqBonus + echoBonus;
       this.score += points;
 
       this.sound.playMatchSuccess(this.combo);
@@ -1765,24 +1818,29 @@
 
       const tag = isPerfect ? "PERFECT" : "STABILIZED";
       this.floatingTexts.push({
-        text: `Q${plat.id} ${tag} +${points}${seqTag}`,
+        text: `Q${plat.id} ${tag} +${points}${seqTag}${echoTag}`,
         xNorm: 0.5,
         yNorm: 0.14 + idx * 0.08,
         life: 1,
-        color: seqBonus > 0 ? "#a78bfa" : isPerfect ? "#fbbf24" : "#22d3ee"
+        color: seqBonus > 0 ? "#a78bfa" : echoBonus > 0 ? "#38bdf8" : isPerfect ? "#fbbf24" : "#22d3ee"
       });
 
       this.emit("feedback", {
         kind: "success",
-        message: `Q${plat.id} ${tag}! +${points} pts${seqTag}`
+        message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      const allComplete =
-        this.objectives.p1Matches4 &&
-        this.objectives.p2Matches4 &&
-        this.objectives.p3Matches4 &&
-        this.objectives.sequences4 &&
-        this.objectives.stability80;
+      const allComplete = this.isEchoMode()
+        ? this.objectives.matches18 &&
+          this.objectives.sequences4 &&
+          this.objectives.echoes6 &&
+          this.objectives.consecutiveEcho3 &&
+          this.objectives.stability75
+        : this.objectives.p1Matches4 &&
+          this.objectives.p2Matches4 &&
+          this.objectives.p3Matches4 &&
+          this.objectives.sequences4 &&
+          this.objectives.stability80;
 
       if (allComplete) {
         this.state = "completing";
@@ -1794,6 +1852,80 @@
 
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    scheduleEchoPulse(platformId) {
+      const e = this.echo;
+      // Progressive delay: starts spacious (4.2s), gradually tightens to 2.6s
+      const progressFactor = Math.min(1, this.matchesCompleted / 14);
+      const delayTotal = Number((4.2 - progressFactor * 1.6).toFixed(2));
+      // Prevent duplicate active pulse for the same platform if one is already very close
+      const hasClose = e.pulses.some((p) => p.platformId === platformId && p.remaining > delayTotal - 0.6);
+      if (hasClose) return;
+      e.pulses.push({
+        id: e.nextId++,
+        platformId,
+        delayTotal,
+        remaining: delayTotal,
+        activeWindow: false,
+        resolved: false
+      });
+    }
+
+    resolveEchoOnSync(platformId) {
+      const e = this.echo;
+      const idx = e.pulses.findIndex((p) => !p.resolved && p.platformId === platformId && p.activeWindow);
+      if (idx >= 0) {
+        e.pulses[idx].resolved = true;
+        e.echoesManaged += 1;
+        e.consecutiveEchoSyncs += 1;
+        if (e.consecutiveEchoSyncs > e.maxConsecutiveEchoSyncs) {
+          e.maxConsecutiveEchoSyncs = e.consecutiveEchoSyncs;
+        }
+        if (e.echoesManaged >= this.rules.requiredEchoes && !this.objectives.echoes6) {
+          this.objectives.echoes6 = true;
+          this.emit("objective", { key: "echoes6" });
+        }
+        if (e.maxConsecutiveEchoSyncs >= this.rules.requiredConsecutiveEchoSyncs && !this.objectives.consecutiveEcho3) {
+          this.objectives.consecutiveEcho3 = true;
+          this.emit("objective", { key: "consecutiveEcho3" });
+        }
+        const bonus = this.rules.echoBonus || 120;
+        return { bonus, tag: ` · ECHO +${bonus}!` };
+      }
+      return { bonus: 0, tag: "" };
+    }
+
+    updateEchoSystem(dt) {
+      const e = this.echo;
+      for (let i = e.pulses.length - 1; i >= 0; i--) {
+        const p = e.pulses[i];
+        if (p.resolved) {
+          e.pulses.splice(i, 1);
+          continue;
+        }
+        p.remaining -= dt;
+        // Echo return window: [-0.45s, +0.95s] around 0
+        p.activeWindow = p.remaining <= 0.95 && p.remaining >= -0.45;
+        if (p.remaining < -0.45) {
+          p.resolved = true;
+          e.missedEchoes += 1;
+          e.consecutiveEchoSyncs = 0;
+          this.quantum.stabilityPct = Math.max(0, this.quantum.stabilityPct - 3);
+          this.floatingTexts.push({
+            text: `ECHO P${p.platformId} MISSED`,
+            xNorm: 0.5,
+            yNorm: 0.24,
+            life: 0.9,
+            color: "#fb7185"
+          });
+          e.pulses.splice(i, 1);
+        }
+      }
+      if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability75) {
+        this.objectives.stability75 = true;
+        this.emit("objective", { key: "stability75" });
+      }
     }
 
     updateQuantumSystem(dt) {
@@ -3405,8 +3537,11 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum") {
+      } else if (this.mode === "quantum" || this.mode === "echo") {
         this.updateQuantumSystem(dt);
+        if (this.mode === "echo") {
+          this.updateEchoSystem(dt);
+        }
       }
 
       if (this.isPrecisionMode()) {
@@ -3415,7 +3550,15 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isQuantumMode()) {
+          if (this.isEchoMode()) {
+        this.objectives = {
+          matches18: false,
+          sequences4: false,
+          echoes6: false,
+          consecutiveEcho3: false,
+          stability75: false
+        };
+      } else if (this.isQuantumMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -3694,6 +3837,8 @@
               )
             : Math.round(this.pressure.stabilityPct),
         quantumStability: Math.round(this.quantum.stabilityPct),
+        echoesManaged: this.echo.echoesManaged,
+        maxConsecutiveEchoSyncs: this.echo.maxConsecutiveEchoSyncs,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -3807,6 +3952,21 @@
               pendingEvent: this.quantum.pendingEvent,
               warningTimer: this.quantum.warningTimer,
               unstableTimer: this.quantum.unstableTimer
+            }
+          : null,
+        echo: this.isEchoMode()
+          ? {
+              pulses: this.echo.pulses.map((p) => ({
+                id: p.id,
+                platformId: p.platformId,
+                delayTotal: p.delayTotal,
+                remaining: p.remaining,
+                activeWindow: p.activeWindow
+              })),
+              echoesManaged: this.echo.echoesManaged,
+              consecutiveEchoSyncs: this.echo.consecutiveEchoSyncs,
+              maxConsecutiveEchoSyncs: this.echo.maxConsecutiveEchoSyncs,
+              missedEchoes: this.echo.missedEchoes
             }
           : null,
         tripleSeq:
