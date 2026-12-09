@@ -12,7 +12,7 @@
 
   function createDefaultProgress() {
     return {
-      unlockedPhases: ["L1P1", "L1P2", "L1P3", "L1P4"],
+      unlockedPhases: ["L1P1", "L1P2", "L1P3", "L1P4", "L2P5"],
       completedPhases: {},
       muted: false
     };
@@ -24,7 +24,7 @@
       if (!raw) return createDefaultProgress();
       const parsed = JSON.parse(raw);
       const unlocked = Array.isArray(parsed.unlockedPhases) ? parsed.unlockedPhases.slice() : ["L1P1"];
-      ["L1P1", "L1P2", "L1P3", "L1P4"].forEach((pid) => {
+      ["L1P1", "L1P2", "L1P3", "L1P4", "L2P5"].forEach((pid) => {
         if (!unlocked.includes(pid)) unlocked.push(pid);
       });
       return {

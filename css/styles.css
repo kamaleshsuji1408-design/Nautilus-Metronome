@@ -669,6 +669,35 @@ body {
   color: var(--cyan-bright);
 }
 
+.current-card {
+  min-width: 118px;
+}
+
+.current-card .metric-value-sm {
+  color: var(--cyan-bright);
+}
+
+.current-card.left .metric-value-sm,
+.current-card.right .metric-value-sm {
+  color: #67e8f9;
+}
+
+.current-card.shifting {
+  border-color: var(--amber);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+.current-card.shifting .metric-value-sm {
+  color: var(--amber);
+  animation: pulseText 0.45s ease-in-out infinite;
+}
+
+.current-strength-sub {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
 .complete-subtitle {
   font-size: 0.96rem;
   font-weight: 800;
@@ -783,6 +812,10 @@ body {
 
 .stats-grid-5 {
   grid-template-columns: repeat(5, 1fr);
+}
+
+.stats-grid-6 {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 /* ---------- Modals ---------- */
@@ -1131,7 +1164,8 @@ kbd {
 
   .stats-grid,
   .stats-grid-4,
-  .stats-grid-5 {
+  .stats-grid-5,
+  .stats-grid-6 {
     grid-template-columns: repeat(2, 1fr);
   }
 

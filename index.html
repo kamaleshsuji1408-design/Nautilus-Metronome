@@ -38,6 +38,13 @@
           <span class="metric-value-sm" id="hud-obstacle-status">✓ TRENCH CLEAR</span>
         </div>
 
+        <!-- Phase 5 Current Direction & Strength card -->
+        <div class="metric-card current-card hidden" id="hud-current-card">
+          <span class="metric-label">CURRENT</span>
+          <span class="metric-value-sm" id="hud-current-dir">~ CALM</span>
+          <span class="current-strength-sub" id="hud-current-strength">10% FORCE</span>
+        </div>
+
         <!-- Double-mode independent platform counters -->
         <div class="metric-card plat-progress-card hidden" id="hud-plat-card">
           <span class="metric-label">PLATFORMS</span>
@@ -227,6 +234,10 @@
             <div class="stat-box hidden" id="stat-ballast-box">
               <span class="stat-label">BALLAST ENERGY</span>
               <span class="stat-value" id="stat-ballast">100%</span>
+            </div>
+            <div class="stat-box hidden" id="stat-challenges-box">
+              <span class="stat-label">CURRENT CHALLENGES</span>
+              <span class="stat-value" id="stat-challenges">0</span>
             </div>
             <div class="stat-box" id="stat-matches-box">
               <span class="stat-label">TOTAL MATCHES</span>

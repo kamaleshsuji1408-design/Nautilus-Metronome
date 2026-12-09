@@ -250,7 +250,11 @@
       ctx.clearRect(0, 0, w, h);
 
       this.drawAbyssBackground(ctx, w, h, t);
-      this.drawHydrothermalVents(ctx, w, h, t);
+      if (this.engine.mode === "current") {
+        this.drawCurrentStreams(ctx, w, h, t);
+      } else {
+        this.drawHydrothermalVents(ctx, w, h, t);
+      }
       this.drawParticles(ctx, w, h, t);
 
       // Subtle camera motion / sync zoom pulse on foreground rig
@@ -277,19 +281,28 @@
 
     drawAbyssBackground(ctx, w, h, t) {
       const isDanger = this.engine.mode === "obstacle";
+      const isCurrentZone = this.engine.mode === "current";
       const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-      bgGrad.addColorStop(0, isDanger ? "#020b1a" : "#031124");
-      bgGrad.addColorStop(0.55, isDanger ? "#04142b" : "#041a33");
-      bgGrad.addColorStop(1, "#01060f");
+      if (isCurrentZone) {
+        bgGrad.addColorStop(0, "#020b26");
+        bgGrad.addColorStop(0.55, "#06214f");
+        bgGrad.addColorStop(1, "#020a21");
+      } else {
+        bgGrad.addColorStop(0, isDanger ? "#020b1a" : "#031124");
+        bgGrad.addColorStop(0.55, isDanger ? "#04142b" : "#041a33");
+        bgGrad.addColorStop(1, "#01060f");
+      }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
       ctx.save();
       for (let i = 0; i < 4; i++) {
-        const sway = Math.sin(t * 0.25 + i * 1.7) * 28;
+        const sway = isCurrentZone
+          ? Math.sin(t * 0.4 + i * 1.5) * 34 + this.engine.current.smoothDirection * 24
+          : Math.sin(t * 0.25 + i * 1.7) * 28;
         const topX = w * (0.18 + i * 0.22) + sway;
         const rayGrad = ctx.createLinearGradient(topX, 0, topX + 40, h * 0.78);
-        rayGrad.addColorStop(0, "rgba(56, 189, 248, 0.075)");
+        rayGrad.addColorStop(0, isCurrentZone ? "rgba(34, 211, 238, 0.095)" : "rgba(56, 189, 248, 0.075)");
         rayGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
@@ -299,6 +312,53 @@
         ctx.lineTo(topX - 95, h * 0.85);
         ctx.closePath();
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawCurrentStreams(ctx, w, h, t) {
+      const cur = this.engine.current;
+      const dir = Math.abs(cur.smoothDirection) < 0.08 ? 0.25 : cur.smoothDirection;
+      const speed = 35 + cur.smoothStrength * 185;
+      const alpha = 0.08 + cur.smoothStrength * 0.22;
+
+      // Deep ocean seabed ridge
+      ctx.fillStyle = "#020b1d";
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.88);
+      ctx.lineTo(w * 0.22, h * 0.83);
+      ctx.lineTo(w * 0.48, h * 0.89);
+      ctx.lineTo(w * 0.76, h * 0.82);
+      ctx.lineTo(w, h * 0.87);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Animated water current ribbons & directional chevrons
+      ctx.save();
+      for (let row = 0; row < 7; row++) {
+        const y = h * (0.12 + row * 0.115);
+        const offset = ((t * speed * (dir >= 0 ? 1 : -1) + row * 140) % (w + 260) + (w + 260)) % (w + 260) - 130;
+
+        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+        ctx.lineWidth = 1.6 + cur.smoothStrength * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(offset - 90, y);
+        ctx.quadraticCurveTo(offset, y + Math.sin(t * 2.5 + row) * 6, offset + 90, y);
+        ctx.stroke();
+
+        // Directional flow chevron when strong left/right current is active
+        if (Math.abs(cur.smoothDirection) > 0.25) {
+          const arrowDir = cur.smoothDirection > 0 ? 1 : -1;
+          ctx.strokeStyle = `rgba(103, 232, 249, ${alpha * 1.4})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(offset - 6 * arrowDir, y - 5);
+          ctx.lineTo(offset + 4 * arrowDir, y);
+          ctx.lineTo(offset - 6 * arrowDir, y + 5);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -509,6 +569,9 @@
 
         ctx.save();
         ctx.translate(platX, b.y);
+        if (eng.mode === "current") {
+          ctx.rotate(eng.current.smoothDirection * eng.current.smoothStrength * 0.09);
+        }
         if (plat.rotating) {
           ctx.rotate(Math.sin(plat.rotationAngle) * 0.34);
           // Rotating gyroscope aura ring
@@ -601,6 +664,55 @@
       // Phase 4 Obstacles: Moving Barrier (Obstacle A) & Depth-Gradient Barrier (Obstacle B)
       if (eng.mode === "obstacle") {
         this.drawPhase4Obstacles(ctx, t);
+      }
+
+      // Phase 5 Current Direction Banner & Shift Warning
+      if (eng.mode === "current") {
+        this.drawPhase5CurrentIndicator(ctx, t);
+      }
+    }
+
+    drawPhase5CurrentIndicator(ctx, t) {
+      const lay = this.getLayout();
+      const eng = this.engine;
+      const cur = eng.current;
+      const b2 = lay.bridges[1];
+
+      if (cur.pendingMode) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.save();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.78 * pulse})`;
+        ctx.lineWidth = 2.5;
+        drawRoundedRectPath(
+          ctx,
+          lay.bridgeLeft - 14,
+          lay.bridges[0].y - 34,
+          lay.bridgeHalfW * 2 + 28,
+          b2.y - lay.bridges[0].y + 56,
+          14
+        );
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `${cur.warningMessage} (${cur.warningTimer.toFixed(1)}s)`,
+          lay.centerX,
+          b2.y + 32
+        );
+        ctx.restore();
+      } else {
+        const label =
+          cur.mode === "left"
+            ? `◀◀ STRONG LEFT CURRENT · ${Math.round(cur.strength * 100)}% FORCE ◀◀`
+            : cur.mode === "right"
+              ? `▶▶ STRONG RIGHT CURRENT · ${Math.round(cur.strength * 100)}% FORCE ▶▶`
+              : `~ CALM CURRENT · ${Math.round(cur.strength * 100)}% FORCE ~`;
+        ctx.fillStyle = cur.mode === "calm" ? "rgba(125, 211, 252, 0.8)" : "rgba(103, 232, 249, 0.92)";
+        ctx.font = "700 11px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, lay.centerX, b2.y + 30);
       }
     }
 

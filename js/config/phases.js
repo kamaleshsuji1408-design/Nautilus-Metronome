@@ -191,8 +191,7 @@
       implemented: true,
       mode: "obstacle",
       unlockedByDefault: true,
-      nextPhaseId: "L1P5",
-      alsoUnlockIds: ["L2P1"],
+      nextPhaseId: "L2P5",
       briefing: {
         description:
           "Navigate moving trench barriers, depth-gradient pressure fields, and rotating platforms while managing chamber ballast energy. Synchronize both platforms around hazards to complete 12 matches.",
@@ -235,25 +234,112 @@
         ]
       }
     },
-    { id: "L1P5", level: 1, phase: 5, name: "Vent Convergence", difficulty: "Normal", category: "Resource Management", environment: "Abyssal Trench Vents", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P1" },
-    // Level 2 (Phases 6..10)
-    { id: "L2P1", level: 2, phase: 1, name: "Kelp Canopy Beat", difficulty: "Normal", category: "Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P2" },
-    { id: "L2P2", level: 2, phase: 2, name: "Sunken Turbine", difficulty: "Normal", category: "Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P3" },
-    { id: "L2P3", level: 2, phase: 3, name: "Dual Current", difficulty: "Normal", category: "Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P4" },
-    { id: "L2P4", level: 2, phase: 4, name: "Pressure Valve", difficulty: "Hard", category: "Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P5" },
-    { id: "L2P5", level: 2, phase: 5, name: "Tidal Resonance", difficulty: "Hard", category: "Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P1" },
-    // Level 3 (Phases 11..15)
-    { id: "L3P1", level: 3, phase: 1, name: "Basalt Chime", difficulty: "Hard", category: "Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P2" },
-    { id: "L3P2", level: 3, phase: 2, name: "Phase Inversion", difficulty: "Hard", category: "Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P3" },
-    { id: "L3P3", level: 3, phase: 3, name: "Echo Chamber", difficulty: "Hard", category: "Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P4" },
-    { id: "L3P4", level: 3, phase: 4, name: "Vortex Pendulum", difficulty: "Expert", category: "Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P5" },
-    { id: "L3P5", level: 3, phase: 5, name: "Faultline Tempo", difficulty: "Expert", category: "Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P1" },
-    // Level 4 (Phases 16..20)
-    { id: "L4P1", level: 4, phase: 1, name: "Hadal Pulse", difficulty: "Expert", category: "Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P2" },
-    { id: "L4P2", level: 4, phase: 2, name: "Chrono Gear", difficulty: "Expert", category: "Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P3" },
-    { id: "L4P3", level: 4, phase: 3, name: "Zero Visibility", difficulty: "Master", category: "Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P4" },
-    { id: "L4P4", level: 4, phase: 4, name: "Abyssal Cadence", difficulty: "Master", category: "Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P5" },
-    { id: "L4P5", level: 4, phase: 5, name: "Heart of Nautilus", difficulty: "Master", category: "Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: null }
+    // Level 2 – Phase 5 (Deep Current Control)
+    {
+      id: "L2P5",
+      level: 2,
+      phase: 5,
+      name: "Deep Current Control",
+      difficulty: "Medium",
+      category: "Advanced Resource Management",
+      environment: "Deep Ocean Current Zone",
+      implemented: true,
+      mode: "current",
+      unlockedByDefault: true,
+      nextPhaseId: "L2P6",
+      briefing: {
+        description:
+          "Underwater current forces sweep through the Deep Ocean Current Zone, pushing both hydro-platforms left or right. Compensate with your pendulum weights and synchronize around current shifts.",
+        steps: [
+          "Calm Current: Synchronize Platform 1 (Blue, W1) 3 times under low current.",
+          "Strong Left / Right Currents: Watch for shift warnings and sync Platform 2 (3×) under changing currents.",
+          "Compensate for both Left (2×) and Right (2×) currents to complete 12 total matches in 110s."
+        ]
+      },
+      rules: {
+        durationSeconds: 110,
+        requiredMatches: 12,
+        requiredP1Calm: 3,
+        requiredP2Changing: 3,
+        requiredLeftComp: 2,
+        requiredRightComp: 2,
+        basePoints: 100,
+        accuracyPerfectBonus: 50,
+        accuracyGreatBonus: 25,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        beatWindowHalfWidth: 0.185,
+        showTargetGuides: true,
+        currentWarningDuration: 2.0,
+        currentSwitchInterval: 8.5,
+        initialWeights: { node1: 0.22, node2: 0.78 },
+        currentProfiles: {
+          calm: {
+            label: "CALM",
+            direction: 0,
+            strength: 0.10,
+            stagesP1: [
+              { baseTarget: 0.48, platformFreq: 0.48, label: "Calm Drift I" },
+              { baseTarget: 0.64, platformFreq: 0.52, label: "Calm Drift II" },
+              { baseTarget: 0.36, platformFreq: 0.50, label: "Calm Drift III" }
+            ],
+            stagesP2: [
+              { baseTarget: 0.42, platformFreq: 0.54, label: "Calm Flow I" },
+              { baseTarget: 0.60, platformFreq: 0.50, label: "Calm Flow II" }
+            ]
+          },
+          left: {
+            label: "LEFT",
+            direction: -1,
+            strength: 0.72,
+            stagesP1: [
+              { baseTarget: 0.56, platformFreq: 0.54, label: "Left Shear I" },
+              { baseTarget: 0.72, platformFreq: 0.58, label: "Left Shear II" },
+              { baseTarget: 0.40, platformFreq: 0.56, label: "Left Shear III" }
+            ],
+            stagesP2: [
+              { baseTarget: 0.52, platformFreq: 0.60, label: "Left Surge I" },
+              { baseTarget: 0.70, platformFreq: 0.56, label: "Left Surge II" },
+              { baseTarget: 0.38, platformFreq: 0.62, label: "Left Surge III" }
+            ]
+          },
+          right: {
+            label: "RIGHT",
+            direction: 1,
+            strength: 0.80,
+            stagesP1: [
+              { baseTarget: 0.34, platformFreq: 0.56, label: "Right Drift I" },
+              { baseTarget: 0.54, platformFreq: 0.60, label: "Right Drift II" },
+              { baseTarget: 0.28, platformFreq: 0.58, label: "Right Drift III" }
+            ],
+            stagesP2: [
+              { baseTarget: 0.36, platformFreq: 0.62, label: "Right Jet I" },
+              { baseTarget: 0.56, platformFreq: 0.58, label: "Right Jet II" },
+              { baseTarget: 0.30, platformFreq: 0.64, label: "Right Jet III" }
+            ]
+          }
+        }
+      }
+    },
+    // Level 2 – Remaining Phases (6..8)
+    { id: "L2P6", level: 2, phase: 6, name: "Tidal Vortex", difficulty: "Medium", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P7" },
+    { id: "L2P7", level: 2, phase: 7, name: "Sunken Turbine", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L2P8" },
+    { id: "L2P8", level: 2, phase: 8, name: "Riptide Resonance", difficulty: "Hard", category: "Advanced Resource Management", environment: "Deep Ocean Current Zone", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P9" },
+    // Level 3 (Phases 9..12)
+    { id: "L3P9", level: 3, phase: 9, name: "Kelp Canopy Beat", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P10" },
+    { id: "L3P10", level: 3, phase: 10, name: "Thermal Eddy", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P11" },
+    { id: "L3P11", level: 3, phase: 11, name: "Pressure Valve", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P12" },
+    { id: "L3P12", level: 3, phase: 12, name: "Abyssal Tide", difficulty: "Expert", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P13" },
+    // Level 4 (Phases 13..16)
+    { id: "L4P13", level: 4, phase: 13, name: "Basalt Chime", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P14" },
+    { id: "L4P14", level: 4, phase: 14, name: "Phase Inversion", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P15" },
+    { id: "L4P15", level: 4, phase: 15, name: "Vortex Pendulum", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P16" },
+    { id: "L4P16", level: 4, phase: 16, name: "Faultline Tempo", difficulty: "Master", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L5P17" },
+    // Level 5 (Phases 17..20)
+    { id: "L5P17", level: 5, phase: 17, name: "Hadal Pulse", difficulty: "Master", category: "Advanced Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L5P18" },
+    { id: "L5P18", level: 5, phase: 18, name: "Chrono Gear", difficulty: "Master", category: "Advanced Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L5P19" },
+    { id: "L5P19", level: 5, phase: 19, name: "Abyssal Cadence", difficulty: "Master", category: "Advanced Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: "L5P20" },
+    { id: "L5P20", level: 5, phase: 20, name: "Heart of Nautilus", difficulty: "Master", category: "Advanced Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: null }
   ];
 
   NautilusGame.PhaseRegistry = {
