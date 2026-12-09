@@ -303,7 +303,8 @@
         phase.mode === "multitempo" ||
         phase.mode === "hazard" ||
         phase.mode === "pressure" ||
-        phase.mode === "magnetic";
+        phase.mode === "magnetic" ||
+        phase.mode === "finale3";
       const isTempo = phase.mode === "tempo";
       const isObstacle = phase.mode === "obstacle";
       const isCurrent = phase.mode === "current";
@@ -313,27 +314,28 @@
       const isHazard = phase.mode === "hazard";
       const isPressure = phase.mode === "pressure";
       const isMagnetic = phase.mode === "magnetic";
+      const isFinale3 = phase.mode === "finale3";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
 
-      // Toggle Phase 2..11 HUD elements
+      // Toggle Phase 2..12 HUD elements
       this.el.platCard.classList.toggle("hidden", !isDual);
-      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
-      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic));
+      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
+      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic || isFinale3));
       this.el.resourceCard.classList.toggle("hidden", !isDual);
-      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic ? "BALLAST" : "ENERGY";
+      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 ? "BALLAST" : "ENERGY";
       this.el.tempoCard.classList.toggle("hidden", !(isTempo || isMultiTempo));
-      this.el.obstacleCard.classList.toggle("hidden", !(isObstacle || isHazard));
+      this.el.obstacleCard.classList.toggle("hidden", !(isObstacle || isHazard || isFinale3));
       this.el.currentCard.classList.toggle("hidden", !(isCurrent || isTriple));
-      this.el.pressureCard.classList.toggle("hidden", !isPressure);
-      this.el.magneticCard.classList.toggle("hidden", !isMagnetic);
-      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
+      this.el.pressureCard.classList.toggle("hidden", !(isPressure || isFinale3));
+      this.el.magneticCard.classList.toggle("hidden", !(isMagnetic || isFinale3));
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
       this.el.btnSync.classList.toggle("hidden", isDual);
       this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
-      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
-      this.el.btnStabilize.classList.toggle("hidden", !isPressure);
-      this.el.btnPolarity.classList.toggle("hidden", !isMagnetic);
+      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3));
+      this.el.btnStabilize.classList.toggle("hidden", !(isPressure || isFinale3));
+      this.el.btnPolarity.classList.toggle("hidden", !(isMagnetic || isFinale3));
 
       // Rebuild progress pips
       const req = phase.rules.requiredMatches;
@@ -347,7 +349,15 @@
 
       // Build dynamic objectives list
       let objDefs;
-      if (isMagnetic) {
+      if (isFinale3) {
+        objDefs = [
+          { key: "sequences4", label: "1. Triple sequences", countId: "obj-seq-count", max: 4 },
+          { key: "hazardFree3", label: "2. Hazard-free seqs", countId: "obj-hf-count", max: 3 },
+          { key: "magSeq3", label: "3. Magnetic seqs", countId: "obj-mg-count", max: 3 },
+          { key: "pressureStable", label: "4. Maintain pressure stability" },
+          { key: "completeMatches", label: "5. Complete 20 matches", countId: "obj-match-count", max: 20 }
+        ];
+      } else if (isMagnetic) {
         objDefs = [
           { key: "p1Pos4", label: "1. +Polarity P1", countId: "obj-p1-count", max: 4 },
           { key: "p2Neg4", label: "2. -Polarity P2", countId: "obj-p2-count", max: 4 },
@@ -476,7 +486,7 @@
       playablePhases.forEach((p) => {
         const rec = progress.completedPhases[p.id];
         const card = document.createElement("div");
-        card.className = p.id === "L3P11" ? "phase-select-card featured" : "phase-select-card";
+        card.className = p.id === "L3P12" ? "phase-select-card featured" : "phase-select-card";
 
         const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
         const statsLine = rec
@@ -586,7 +596,8 @@
         snap.mode === "multitempo" ||
         snap.mode === "hazard" ||
         snap.mode === "pressure" ||
-        snap.mode === "magnetic";
+        snap.mode === "magnetic" ||
+        snap.mode === "finale3";
       const isTempo = snap.mode === "tempo";
       const isObstacle = snap.mode === "obstacle";
       const isCurrent = snap.mode === "current";
@@ -596,6 +607,7 @@
       const isHazard = snap.mode === "hazard";
       const isPressure = snap.mode === "pressure";
       const isMagnetic = snap.mode === "magnetic";
+      const isFinale3 = snap.mode === "finale3";
 
       // Timer
       this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
@@ -611,7 +623,7 @@
 
       // Resource Indicator & Platform counters (Phase 2, 3, 4, 5)
       if (isDual) {
-        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic ? snap.ballastEnergy : snap.resourceEnergy;
+        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3 ? snap.ballastEnergy : snap.resourceEnergy;
         this.el.energy.textContent = `${energyVal}%`;
         this.el.resourceCard.classList.toggle("low", energyVal <= 30);
 
@@ -645,12 +657,12 @@
                 ? snap.objectives.p2Clean3
                 : p2.matches >= p2.requiredMatches
         );
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) && snap.platforms[2]) {
           const p3 = snap.platforms[2];
           this.el.p3Progress.textContent = `P3 ${p3.matches}/${p3.requiredMatches}`;
           this.el.p3Progress.classList.toggle("done", p3.matches >= p3.requiredMatches);
         }
-        if ((isPrecision || isMagnetic) && Array.isArray(snap.pendulumBalances)) {
+        if ((isPrecision || isMagnetic || isFinale3) && Array.isArray(snap.pendulumBalances)) {
           this.el.bal1.textContent = `W1 ${snap.pendulumBalances[0] || 0}%`;
           this.el.bal2.textContent = `W2 ${snap.pendulumBalances[1] || 0}%`;
           this.el.bal3.textContent = `W3 ${snap.pendulumBalances[2] || 0}%`;
@@ -761,12 +773,12 @@
         this.el.polarityLabel.textContent = mg.playerPolarity === 1 ? "POLARITY +" : "POLARITY -";
       }
 
-      if (isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) {
+      if (isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) {
         this.el.accuracyText.textContent = snap.hasAccuracySample ? `${snap.accuracy}%` : "--%";
       }
 
-      // Phase 4 & 9 Obstacle / Hazard Warning Status HUD
-      if ((isObstacle || isHazard) && snap.obstacleStatus) {
+      // Phase 4, 9 & 12 Obstacle / Hazard Warning Status HUD
+      if ((isObstacle || isHazard || isFinale3) && snap.obstacleStatus) {
         const os = snap.obstacleStatus;
         this.el.obstacleCard.classList.remove("warn", "danger", "info");
         if (os.level === "warn" || os.level === "danger" || os.level === "info") {
@@ -853,13 +865,13 @@
       if (isDual) {
         this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
         this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) && snap.platforms[2]) {
           this.updateDualSyncButton(this.el.btnSyncP3, this.el.syncP3Label, this.el.syncP3Hint, snap.platforms[2], canSync, "Key 3");
         }
-        if (isPressure) {
+        if (isPressure || isFinale3) {
           this.el.btnStabilize.disabled = !canSync || snap.ballastEnergy < 10;
         }
-        if (isMagnetic) {
+        if (isMagnetic || isFinale3) {
           this.el.btnPolarity.disabled = !canSync;
         }
       } else {
@@ -914,6 +926,7 @@
       const isHazard = phase.mode === "hazard";
       const isPressure = phase.mode === "pressure";
       const isMagnetic = phase.mode === "magnetic";
+      const isFinale3 = phase.mode === "finale3";
 
       if (isObstacle) {
         this.el.completeTitle.textContent = "LEVEL 1 COMPLETED!";
@@ -922,6 +935,10 @@
       } else if (isMultiTempo) {
         this.el.completeTitle.textContent = "LEVEL 2 COMPLETED!";
         this.el.completeSubtitle.textContent = "PHASE 8 – MULTI-TEMPO SYNCHRONIZATION COMPLETED!";
+        this.el.completeSubtitle.classList.remove("hidden");
+      } else if (isFinale3) {
+        this.el.completeTitle.textContent = "LEVEL 3 COMPLETED!";
+        this.el.completeSubtitle.textContent = "PHASE 12 – ABYSSAL SYNCHRONIZATION FINALE COMPLETED!";
         this.el.completeSubtitle.classList.remove("hidden");
       } else {
         this.el.completeTitle.textContent = `LEVEL ${phase.level} – PHASE ${phase.phase} COMPLETED!`;
@@ -934,22 +951,22 @@
       this.el.statTime.textContent = `${result.completionTime.toFixed(1)}s`;
 
       this.el.statAccuracyBox.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isMagnetic));
-      this.el.statBallastBox.classList.toggle("hidden", !(isObstacle || isCurrent || isHazard || isPressure || isMagnetic));
+      this.el.statBallastBox.classList.toggle("hidden", !(isObstacle || isCurrent || isHazard || isPressure || isMagnetic || isFinale3));
       this.el.statChallengesBox.classList.toggle("hidden", !isCurrent);
       this.el.statP1Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP2Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP3Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
-      this.el.statSeqBox.classList.toggle("hidden", !isTriple);
-      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic));
+      this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3));
+      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3));
       this.el.statSimBox.classList.toggle("hidden", !isMultiTempo);
       this.el.statHfBox.classList.toggle("hidden", !isHazard);
       this.el.statColBox.classList.toggle("hidden", !isHazard);
       this.el.statStabilityBox.classList.toggle("hidden", !isPressure);
       this.el.statBalanceBox.classList.toggle("hidden", !isPrecision);
-      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo);
+      this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo || isFinale3);
 
       this.el.completeStatsGrid.classList.remove("stats-grid-4", "stats-grid-5", "stats-grid-6");
-      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) {
+      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic || isFinale3) {
         this.el.completeStatsGrid.classList.add("stats-grid-6");
       } else if (isTempo || isObstacle) {
         this.el.completeStatsGrid.classList.add("stats-grid-5");
@@ -960,7 +977,7 @@
       if (isTempo || isObstacle || isCurrent || isMagnetic) {
         this.el.statAccuracy.textContent = `${result.accuracy}%`;
       }
-      if (isObstacle || isCurrent || isHazard || isPressure || isMagnetic) {
+      if (isObstacle || isCurrent || isHazard || isPressure || isMagnetic || isFinale3) {
         this.el.statBallast.textContent = `${result.ballastEnergy}%`;
       }
       if (isPressure) {
@@ -973,13 +990,13 @@
       if (isCurrent) {
         this.el.statChallenges.textContent = String(result.challengesCompleted || 0);
       }
-      if (isTriple || isMultiTempo) {
+      if (isTriple || isMultiTempo || isFinale3) {
         this.el.statP1.textContent = String(result.p1Matches || 0);
         this.el.statP2.textContent = String(result.p2Matches || 0);
         this.el.statP3.textContent = String(result.p3Matches || 0);
         this.el.statSeq.textContent = String(result.sequencesCompleted || 0);
       }
-      if (isPrecision || isMultiTempo) {
+      if (isPrecision || isMultiTempo || isFinale3) {
         this.el.statPerfect.textContent = String(result.perfectCount || 0);
         this.el.statBalance.textContent = `${result.balanceAccuracy || 0}%`;
       }
@@ -998,6 +1015,9 @@
       } else if (isMultiTempo) {
         this.el.unlockBanner.innerHTML = "🔓 <strong>Level 3 – Phase 9</strong> Unlocked in Expedition Progress!";
         this.el.btnNextPhase.textContent = "Continue to Level 3 →";
+      } else if (isFinale3) {
+        this.el.unlockBanner.innerHTML = "🔓 <strong>Level 4 – Phase 13</strong> Unlocked in Expedition Progress!";
+        this.el.btnNextPhase.textContent = "Continue to Level 4 →";
       } else if (nextPhase) {
         this.el.unlockBanner.innerHTML = `🔓 Level ${nextPhase.level} – Phase ${nextPhase.phase}: <strong>${nextPhase.name}</strong> Unlocked!`;
         this.el.btnNextPhase.textContent = nextPhase.implemented ? `Play Phase ${nextPhase.phase} →` : `Next Phase (Phase ${nextPhase.phase}) →`;

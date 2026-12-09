@@ -47,7 +47,8 @@
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
         this.mode === "pressure" ||
-        this.mode === "magnetic"
+        this.mode === "magnetic" ||
+        this.mode === "finale3"
       );
     }
 
@@ -58,7 +59,8 @@
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
         this.mode === "pressure" ||
-        this.mode === "magnetic"
+        this.mode === "magnetic" ||
+        this.mode === "finale3"
       );
     }
 
@@ -68,7 +70,8 @@
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
         this.mode === "pressure" ||
-        this.mode === "magnetic"
+        this.mode === "magnetic" ||
+        this.mode === "finale3"
       );
     }
 
@@ -77,15 +80,19 @@
     }
 
     isHazardMode() {
-      return this.mode === "hazard";
+      return this.mode === "hazard" || this.mode === "finale3";
     }
 
     isPressureMode() {
-      return this.mode === "pressure";
+      return this.mode === "pressure" || this.mode === "finale3";
     }
 
     isMagneticMode() {
-      return this.mode === "magnetic";
+      return this.mode === "magnetic" || this.mode === "finale3";
+    }
+
+    isFinale3Mode() {
+      return this.mode === "finale3";
     }
 
     setPhase(phaseConfig) {
@@ -270,7 +277,15 @@
         ];
       }
 
-      if (this.isMagneticMode()) {
+      if (this.isFinale3Mode()) {
+        this.objectives = {
+          sequences4: false,
+          hazardFree3: false,
+          magSeq3: false,
+          pressureStable: true,
+          completeMatches: false
+        };
+      } else if (this.isMagneticMode()) {
         this.objectives = {
           p1Pos4: false,
           p2Neg4: false,
@@ -452,7 +467,8 @@
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
         this.mode === "pressure" ||
-        this.mode === "magnetic"
+        this.mode === "magnetic" ||
+        this.mode === "finale3"
       ) {
         const list =
           platformId === 3
@@ -504,7 +520,13 @@
     }
 
     getObstacleStatus() {
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -612,7 +634,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isMagneticMode()) {
+      if (this.isFinale3Mode()) {
+        this.objectives = {
+          sequences4: false,
+          hazardFree3: false,
+          magSeq3: false,
+          pressureStable: true,
+          completeMatches: false
+        };
+      } else if (this.isMagneticMode()) {
         this.objectives = {
           p1Pos4: false,
           p2Neg4: false,
@@ -681,7 +711,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isMagneticMode()) {
+        if (this.isFinale3Mode()) {
+        this.objectives = {
+          sequences4: false,
+          hazardFree3: false,
+          magSeq3: false,
+          pressureStable: true,
+          completeMatches: false
+        };
+      } else if (this.isMagneticMode()) {
         this.objectives = {
           p1Pos4: false,
           p2Neg4: false,
@@ -872,10 +910,25 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        return this.triggerFinale3Sync(platformId || this.pickSmartPlatformId());
+      }
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         return this.triggerMagneticSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -884,7 +937,13 @@
       } else if (this.mode === "pressure") {
         return this.triggerPressureSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -899,7 +958,13 @@
       } else if (this.mode === "hazard") {
         return this.triggerHazardSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -920,7 +985,13 @@
       } else if (this.mode === "multitempo") {
         return this.triggerMultiTempoSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -1501,6 +1572,182 @@
             message: "Finish remaining P1/P2 (3×) or Depth Barrier (2×) objectives!"
           });
         }
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    triggerFinale3Sync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+      const eg = this.hazards.energyGate;
+      const rb = this.hazards.rotatingBarrier;
+
+      if (plat.penaltyTimer > 0) {
+        this.sound.playWarning();
+        this.emit("feedback", {
+          kind: "warn",
+          message: `P${plat.id} recovering from hazard (${plat.penaltyTimer.toFixed(1)}s)!`
+        });
+        return false;
+      }
+
+      const hitEnergyGate = eg.state === "active" && eg.targetPlat === plat.id;
+      const hitRotor = plat.id === 3 && rb.restricting;
+      if (hitEnergyGate || hitRotor) {
+        this.hazards.collisionCount += 1;
+        this.hazards.hazardFreeStreak = 0;
+        this.magnetic.magStreak = 0;
+        this.tripleSeq.currentSet = [];
+        this.combo = 0;
+        this.score = Math.max(0, this.score - this.rules.missPenalty);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 12);
+        plat.penaltyTimer = this.rules.slowdownPenaltyDuration;
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.7, target: plat.id });
+        this.floatingTexts.push({
+          text: `HAZARD! -${this.rules.missPenalty}`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: `⛔ Hazard collision on P${plat.id}! -${this.rules.missPenalty} pts & slowdown.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        this.tripleSeq.currentSet = [];
+        this.hazards.hazardFreeStreak = 0;
+        this.magnetic.magStreak = 0;
+        this.score = Math.max(0, this.score - this.rules.missPenalty);
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        this.pressure.stabilityPct = Math.max(0, this.pressure.stabilityPct - 6);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `MISS -${this.rules.missPenalty}`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: `Missed P${plat.id}! -${this.rules.missPenalty} pts & combo reset.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const hitAccPct = Math.round(55 + 45 * precision);
+      this.accuracySamples.push(hitAccPct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      this.pressure.stabilityPct = Math.min(100, this.pressure.stabilityPct + 6);
+      this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
+      this.cameraPulse.impulse = 1.0;
+
+      // Triple sequence tracking
+      if (!this.tripleSeq.currentSet.includes(plat.id)) {
+        this.tripleSeq.currentSet.push(plat.id);
+      } else {
+        this.tripleSeq.currentSet = [plat.id];
+      }
+      let bonusSum = 0;
+      if (this.tripleSeq.currentSet.length === 3) {
+        this.tripleSeq.sequencesCompleted += 1;
+        this.tripleSeq.currentSet = [];
+        bonusSum += this.rules.seqBonus;
+        if (this.tripleSeq.sequencesCompleted >= this.rules.requiredSequences && !this.objectives.sequences4) {
+          this.objectives.sequences4 = true;
+          this.emit("objective", { key: "sequences4" });
+        }
+      }
+
+      // Hazard-free sequence tracking
+      this.hazards.hazardFreeStreak += 1;
+      if (this.hazards.hazardFreeStreak >= 3) {
+        this.hazards.hazardFreeStreak = 0;
+        this.hazards.hazardFreeSequences += 1;
+        bonusSum += this.rules.seqBonus;
+        if (this.hazards.hazardFreeSequences >= this.rules.requiredHazardFreeSeq && !this.objectives.hazardFree3) {
+          this.objectives.hazardFree3 = true;
+          this.emit("objective", { key: "hazardFree3" });
+        }
+      }
+
+      // Magnetic sequence tracking
+      this.magnetic.magStreak += 1;
+      if (this.magnetic.magStreak >= 3) {
+        this.magnetic.magStreak = 0;
+        this.magnetic.magSequences += 1;
+        bonusSum += this.rules.seqBonus;
+        if (this.magnetic.magSequences >= this.rules.requiredMagSeq && !this.objectives.magSeq3) {
+          this.objectives.magSeq3 = true;
+          this.emit("objective", { key: "magSeq3" });
+        }
+      }
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + bonusSum;
+      this.score += points;
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "GOOD";
+      this.floatingTexts.push({
+        text: `P${plat.id} ${tag} +${points}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: bonusSum > 0 ? "#fbbf24" : "#34d399"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `P${plat.id} ${tag}! +${points} pts${bonusSum > 0 ? ` (+${bonusSum} Sequence Bonus!)` : ""}`
+      });
+
+      const allComplete =
+        this.matchesCompleted >= this.rules.requiredMatches &&
+        this.objectives.sequences4 &&
+        this.objectives.hazardFree3 &&
+        this.objectives.magSeq3;
+
+      if (allComplete) {
+        this.objectives.completeMatches = true;
+        this.state = "completing";
+        this.completingTimer = 0.85;
+        this.emit("objective", { key: "completeMatches" });
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
       }
 
       this.emit("stateChange", this.getSnapshot());
@@ -2879,6 +3126,11 @@
         this.updatePressureSystem(dt);
       } else if (this.mode === "magnetic") {
         this.updateMagneticSystem(dt);
+      } else if (this.mode === "finale3") {
+        this.updateHazards(dt);
+        this.updatePressureSystem(dt);
+        this.updateMagneticSystem(dt);
+        this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
       }
 
       if (this.isPrecisionMode()) {
@@ -2887,7 +3139,15 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isMagneticMode()) {
+          if (this.isFinale3Mode()) {
+        this.objectives = {
+          sequences4: false,
+          hazardFree3: false,
+          magSeq3: false,
+          pressureStable: true,
+          completeMatches: false
+        };
+      } else if (this.isMagneticMode()) {
             // Attraction pulls toward 0.50; repulsion pushes away from 0.50
             const repel = this.magnetic.playerPolarity === this.magnetic.fieldPolarity ? -1 : 1;
             magDrift = repel * (0.5 - n.pos) * 0.10 * this.magnetic.strength;
@@ -3048,7 +3308,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "magnetic") {
+      if (this.mode === "finale3") {
+        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
+          stars = 3;
+        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
+          stars = 2;
+        }
+      } else if (this.mode === "magnetic") {
         if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
@@ -3243,7 +3509,7 @@
               }
             : null,
         tripleSeq:
-          this.mode === "triple"
+          this.mode === "triple" || this.mode === "finale3"
             ? {
                 currentSet: this.tripleSeq.currentSet.slice(),
                 sequencesCompleted: this.tripleSeq.sequencesCompleted

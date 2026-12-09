@@ -749,17 +749,17 @@
       }
 
       // Phase 9 Hazards: Rotating Barrier, Pulsating Energy Gate, Moving Current Wall
-      if (eng.mode === "hazard") {
+      if (eng.mode === "hazard" || eng.mode === "finale3") {
         this.drawPhase9Hazards(ctx, t);
       }
 
       // Phase 10 Pressure Chamber Pipes & Warning
-      if (eng.mode === "pressure") {
+      if (eng.mode === "pressure" || eng.mode === "finale3") {
         this.drawPhase10Pressure(ctx, w, h, t);
       }
 
       // Phase 11 Magnetic Reactor Field Rings & Polarity Warning
-      if (eng.mode === "magnetic") {
+      if (eng.mode === "magnetic" || eng.mode === "finale3") {
         this.drawPhase11Magnetic(ctx, t);
       }
     }
