@@ -99,15 +99,15 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian";
+      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse";
     }
 
     isEchoMode() {
-      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core";
+      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse";
     }
 
     isChronoMode() {
-      return this.mode === "chrono" || this.mode === "timeloop";
+      return this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse";
     }
 
     isTimeLoopMode() {
@@ -120,6 +120,10 @@
 
     isGuardianMode() {
       return this.mode === "guardian";
+    }
+
+    isCollapseMode() {
+      return this.mode === "collapse";
     }
 
     setPhase(phaseConfig) {
@@ -348,7 +352,18 @@
         ];
       }
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -764,7 +779,18 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -893,7 +919,18 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isGuardianMode()) {
+        if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -1144,7 +1181,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian") {
+      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1943,7 +1980,18 @@
 
       let echoBonus = 0;
       let echoTag = "";
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -2016,7 +2064,18 @@
         message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -2061,7 +2120,18 @@
         }
       }
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -2094,7 +2164,18 @@
         }
       }
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -2145,7 +2226,18 @@
         }
       }
 
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.guardian.energy = Math.min(100, this.guardian.energy + 5);
         if (this.guardian.activePulseTimer > 0) {
           this.guardian.pulsesAdapted += 1;
@@ -2169,7 +2261,52 @@
         }
       }
 
-      const allComplete = this.isGuardianMode()
+      if (this.isCollapseMode()) {
+        if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.chamber1) {
+          this.objectives.chamber1 = true;
+          this.emit("objective", { key: "chamber1" });
+        }
+        if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.chamber2) {
+          this.objectives.chamber2 = true;
+          this.emit("objective", { key: "chamber2" });
+        }
+        if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.chamber3) {
+          this.objectives.chamber3 = true;
+          this.emit("objective", { key: "chamber3" });
+        }
+        if (this.echo.echoesManaged >= this.rules.requiredEchoes && !this.objectives.echoes10) {
+          this.objectives.echoes10 = true;
+          this.emit("objective", { key: "echoes10" });
+        }
+        if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability85) {
+          this.objectives.stability85 = true;
+          this.emit("objective", { key: "stability85" });
+        }
+        if (
+          this.objectives.chamber1 &&
+          this.objectives.chamber2 &&
+          this.objectives.chamber3 &&
+          this.objectives.echoes10 &&
+          this.objectives.sequences5 &&
+          this.objectives.overload4 &&
+          this.objectives.stability85 &&
+          !this.objectives.ultimateSeq
+        ) {
+          this.objectives.ultimateSeq = true;
+          this.emit("objective", { key: "ultimateSeq" });
+        }
+      }
+
+      const allComplete = this.isCollapseMode()
+        ? this.objectives.chamber1 &&
+          this.objectives.chamber2 &&
+          this.objectives.chamber3 &&
+          this.objectives.echoes10 &&
+          this.objectives.sequences5 &&
+          this.objectives.overload4 &&
+          this.objectives.stability85 &&
+          this.objectives.ultimateSeq
+        : this.isGuardianMode()
         ? this.objectives.matches18 &&
           this.objectives.sequences6 &&
           this.objectives.guardian8 &&
@@ -2315,6 +2452,10 @@
       if (r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.reactor4 && !this.isTimeLoopMode()) {
         this.objectives.reactor4 = true;
         this.emit("objective", { key: "reactor4" });
+      }
+      if (this.isCollapseMode() && r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.overload4) {
+        this.objectives.overload4 = true;
+        this.emit("objective", { key: "overload4" });
       }
       if (this.isTimeLoopMode() && r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.reactor5) {
         this.objectives.reactor5 = true;
@@ -2828,7 +2969,18 @@
     }
 
     stabilizePressure() {
-      if (this.isGuardianMode()) {
+      if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
@@ -4050,12 +4202,12 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian") {
+      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse") {
         this.updateQuantumSystem(dt);
-        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
+        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse") {
           this.updateEchoSystem(dt);
         }
-        if (this.mode === "chrono" || this.mode === "timeloop") {
+        if (this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse") {
           this.updateChronoSystem(dt);
         }
         if (this.mode === "timeloop") {
@@ -4075,7 +4227,18 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isGuardianMode()) {
+          if (this.isCollapseMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          echoes10: false,
+          sequences5: false,
+          overload4: false,
+          stability85: false,
+          ultimateSeq: false
+        };
+      } else if (this.isGuardianMode()) {
         this.objectives = {
           matches18: false,
           sequences6: false,
