@@ -46,7 +46,8 @@
         this.mode === "precision" ||
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
-        this.mode === "pressure"
+        this.mode === "pressure" ||
+        this.mode === "magnetic"
       );
     }
 
@@ -56,7 +57,8 @@
         this.mode === "precision" ||
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
-        this.mode === "pressure"
+        this.mode === "pressure" ||
+        this.mode === "magnetic"
       );
     }
 
@@ -65,7 +67,8 @@
         this.mode === "precision" ||
         this.mode === "multitempo" ||
         this.mode === "hazard" ||
-        this.mode === "pressure"
+        this.mode === "pressure" ||
+        this.mode === "magnetic"
       );
     }
 
@@ -79,6 +82,10 @@
 
     isPressureMode() {
       return this.mode === "pressure";
+    }
+
+    isMagneticMode() {
+      return this.mode === "magnetic";
     }
 
     setPhase(phaseConfig) {
@@ -190,6 +197,20 @@
         stableSequences: 0,
         resistance: 1.0
       };
+      this.magnetic = {
+        zone: "positive", // positive | negative | fluctuating
+        fieldPolarity: 1,
+        playerPolarity: 1,
+        strength: 0.65,
+        pendingZone: null,
+        warningTimer: 0,
+        switchTimer: 0,
+        magStreak: 0,
+        magSequences: 0,
+        p1PosMatches: 0,
+        p2NegMatches: 0,
+        p3FluxMatches: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -249,7 +270,15 @@
         ];
       }
 
-      if (this.isPressureMode()) {
+      if (this.isMagneticMode()) {
+        this.objectives = {
+          p1Pos4: false,
+          p2Neg4: false,
+          p3Flux4: false,
+          magSeq3: false,
+          completeMatches: false
+        };
+      } else if (this.isPressureMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -417,7 +446,14 @@
     }
 
     getCurrentStage(platformId) {
-      if (this.mode === "triple" || this.mode === "precision" || this.mode === "multitempo" || this.mode === "hazard" || this.mode === "pressure") {
+      if (
+        this.mode === "triple" ||
+        this.mode === "precision" ||
+        this.mode === "multitempo" ||
+        this.mode === "hazard" ||
+        this.mode === "pressure" ||
+        this.mode === "magnetic"
+      ) {
         const list =
           platformId === 3
             ? this.rules.stagesP3
@@ -468,7 +504,13 @@
     }
 
     getObstacleStatus() {
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
@@ -570,7 +612,15 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isPressureMode()) {
+      if (this.isMagneticMode()) {
+        this.objectives = {
+          p1Pos4: false,
+          p2Neg4: false,
+          p3Flux4: false,
+          magSeq3: false,
+          completeMatches: false
+        };
+      } else if (this.isPressureMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -631,7 +681,15 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isPressureMode()) {
+        if (this.isMagneticMode()) {
+        this.objectives = {
+          p1Pos4: false,
+          p2Neg4: false,
+          p3Flux4: false,
+          magSeq3: false,
+          completeMatches: false
+        };
+      } else if (this.isPressureMode()) {
         this.objectives = {
           p1Matches4: false,
           p2Matches4: false,
@@ -814,10 +872,25 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        return this.triggerMagneticSync(platformId || this.pickSmartPlatformId());
+      }
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         return this.triggerPressureSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
@@ -826,7 +899,13 @@
       } else if (this.mode === "hazard") {
         return this.triggerHazardSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
@@ -841,7 +920,13 @@
       } else if (this.mode === "multitempo") {
         return this.triggerMultiTempoSync(platformId || this.pickSmartPlatformId());
       }
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
@@ -1420,6 +1505,189 @@
 
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    togglePolarity() {
+      if (this.state !== "playing" || !this.isMagneticMode()) return false;
+      this.magnetic.playerPolarity = this.magnetic.playerPolarity === 1 ? -1 : 1;
+      this.sound.playLockAcquire();
+      this.emit("feedback", {
+        kind: "success",
+        message:
+          this.magnetic.playerPolarity === 1
+            ? "⚡ Polarity switched to + POSITIVE"
+            : "⚡ Polarity switched to - NEGATIVE"
+      });
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    triggerMagneticSync(platformId) {
+      const idx = clamp((platformId || 1) - 1, 0, 2);
+      const plat = this.platforms[idx];
+      const node = this.nodes[idx];
+      const stage = this.getCurrentStage(plat.id);
+      const mag = this.magnetic;
+
+      if (!plat.cadenceLocked || !plat.inBeatWindow) {
+        this.combo = 0;
+        mag.magStreak = 0;
+        this.accuracySamples.push(0);
+        this.ballastEnergy = Math.max(0, this.ballastEnergy - 10);
+        node.warnFlash = 1;
+        this.sound.playWarning();
+        this.effects.push({ type: "warnRing", life: 1, maxLife: 0.55, target: plat.id });
+        this.floatingTexts.push({
+          text: `P${plat.id} MISS!`,
+          xNorm: 0.5,
+          yNorm: 0.14 + idx * 0.08,
+          life: 1,
+          color: "#fb7185"
+        });
+        this.emit("feedback", {
+          kind: "warn",
+          message: !plat.cadenceLocked
+            ? `Align W${plat.id} for Platform ${plat.id} magnetic field!`
+            : `Off-beat on P${plat.id}! Magnetic streak reset.`
+        });
+        this.emit("stateChange", this.getSnapshot());
+        return false;
+      }
+
+      const gateDist = Math.abs(plat.x);
+      const gateW = stage.gateWidth || 0.30;
+      const precision = clamp(1 - gateDist / gateW, 0, 1);
+      const interferenceFactor = mag.zone === "fluctuating" ? 0.92 : 1.0;
+      const hitAccPct = Math.round((55 + 45 * precision) * interferenceFactor);
+      this.accuracySamples.push(hitAccPct);
+      this.lastAccuracyPct = hitAccPct;
+
+      const isPerfect = gateDist <= gateW * 0.48 && this.cadenceLocked;
+      if (isPerfect) this.perfectCount += 1;
+
+      plat.matches += 1;
+      plat.syncFlash = 1;
+      this.matchesCompleted += 1;
+      this.combo += 1;
+      this.highestCombo = Math.max(this.highestCombo, this.combo);
+      this.ballastEnergy = Math.min(100, this.ballastEnergy + 8);
+      this.cameraPulse.impulse = 1.0;
+
+      // Objective 1, 2, 3 tracking
+      if (plat.id === 1 && mag.playerPolarity === 1) {
+        mag.p1PosMatches += 1;
+        if (mag.p1PosMatches >= this.rules.requiredP1Matches && !this.objectives.p1Pos4) {
+          this.objectives.p1Pos4 = true;
+          this.emit("objective", { key: "p1Pos4" });
+        }
+      } else if (plat.id === 2 && mag.playerPolarity === -1) {
+        mag.p2NegMatches += 1;
+        if (mag.p2NegMatches >= this.rules.requiredP2Matches && !this.objectives.p2Neg4) {
+          this.objectives.p2Neg4 = true;
+          this.emit("objective", { key: "p2Neg4" });
+        }
+      } else if (plat.id === 3) {
+        mag.p3FluxMatches += 1;
+        if (mag.p3FluxMatches >= this.rules.requiredP3Matches && !this.objectives.p3Flux4) {
+          this.objectives.p3Flux4 = true;
+          this.emit("objective", { key: "p3Flux4" });
+        }
+      }
+
+      // Magnetic stabilization sequence (every 3 matches)
+      mag.magStreak += 1;
+      let seqBonus = 0;
+      let seqTag = "";
+      if (mag.magStreak >= 3) {
+        mag.magStreak = 0;
+        mag.magSequences += 1;
+        seqBonus = this.rules.magSeqBonus;
+        seqTag = ` · MAG SEQ +${seqBonus}!`;
+        if (mag.magSequences >= this.rules.requiredMagSeq && !this.objectives.magSeq3) {
+          this.objectives.magSeq3 = true;
+          this.emit("objective", { key: "magSeq3" });
+        }
+      }
+
+      const bonus = isPerfect ? this.rules.perfectBonus : 0;
+      const mult = 1 + (this.combo - 1) * this.rules.comboMultiplierStep;
+      const points = Math.round((this.rules.basePoints + bonus) * mult) + seqBonus;
+      this.score += points;
+
+      this.sound.playMatchSuccess(this.combo);
+      this.effects.push({ type: "successShockwave", life: 1, maxLife: 0.85, target: plat.id });
+
+      const tag = isPerfect ? "PERFECT" : "GOOD";
+      this.floatingTexts.push({
+        text: `P${plat.id} ${tag} +${points}${seqTag}`,
+        xNorm: 0.5,
+        yNorm: 0.14 + idx * 0.08,
+        life: 1,
+        color: seqBonus > 0 ? "#a78bfa" : isPerfect ? "#fbbf24" : "#38bdf8"
+      });
+
+      this.emit("feedback", {
+        kind: "success",
+        message: `P${plat.id} ${tag}! +${points} pts${seqTag}`
+      });
+
+      const allComplete =
+        this.matchesCompleted >= this.rules.requiredMatches &&
+        this.objectives.p1Pos4 &&
+        this.objectives.p2Neg4 &&
+        this.objectives.p3Flux4 &&
+        this.objectives.magSeq3;
+
+      if (allComplete) {
+        this.objectives.completeMatches = true;
+        this.state = "completing";
+        this.completingTimer = 0.85;
+        this.emit("objective", { key: "completeMatches" });
+      } else {
+        plat.stageIndex += 1;
+        this.evaluateAlignment(false);
+      }
+
+      this.emit("stateChange", this.getSnapshot());
+      return true;
+    }
+
+    updateMagneticSystem(dt) {
+      const mag = this.magnetic;
+      if (this.ballastEnergy < 25) {
+        this.ballastEnergy = Math.min(25, this.ballastEnergy + dt * 2.0);
+      }
+
+      if (mag.pendingZone) {
+        mag.warningTimer -= dt;
+        if (mag.warningTimer <= 0) {
+          mag.zone = mag.pendingZone;
+          mag.pendingZone = null;
+          mag.fieldPolarity = mag.zone === "negative" ? -1 : 1;
+          this.emit("feedback", {
+            kind: "warn",
+            message: `⚡ MAGNETIC ZONE: ${mag.zone.toUpperCase()} FIELD ACTIVE!`
+          });
+        }
+      } else {
+        mag.switchTimer += dt;
+        if (mag.switchTimer >= this.rules.fieldSwitchInterval - this.rules.fieldWarningDuration) {
+          mag.switchTimer = 0;
+          const order = ["positive", "negative", "fluctuating"];
+          mag.pendingZone = order[(order.indexOf(mag.zone) + 1) % order.length];
+          mag.warningTimer = this.rules.fieldWarningDuration;
+          this.sound.playTempoWarning();
+          this.effects.push({ type: "tempoWarn", life: 1, maxLife: 0.85, target: 0 });
+          this.emit("feedback", {
+            kind: "warn",
+            message: `⚠ POLARITY SHIFT INCOMING — ${mag.pendingZone.toUpperCase()}!`
+          });
+        }
+      }
+
+      if (mag.zone === "fluctuating") {
+        mag.fieldPolarity = Math.sin(this.elapsedPlaying * 1.8) >= 0 ? 1 : -1;
+      }
     }
 
     stabilizePressure() {
@@ -2609,6 +2877,8 @@
         this.updateHazards(dt);
       } else if (this.mode === "pressure") {
         this.updatePressureSystem(dt);
+      } else if (this.mode === "magnetic") {
+        this.updateMagneticSystem(dt);
       }
 
       if (this.isPrecisionMode()) {
@@ -2616,8 +2886,14 @@
         let moved = false;
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
-          if (Math.abs(diff) > 0.0005 || Math.abs(n.vel) > 0.0005) {
-            n.vel += diff * n.response * res * dt;
+          let magDrift = 0;
+          if (this.isMagneticMode()) {
+            // Attraction pulls toward 0.50; repulsion pushes away from 0.50
+            const repel = this.magnetic.playerPolarity === this.magnetic.fieldPolarity ? -1 : 1;
+            magDrift = repel * (0.5 - n.pos) * 0.10 * this.magnetic.strength;
+          }
+          if (Math.abs(diff) > 0.0005 || Math.abs(n.vel) > 0.0005 || Math.abs(magDrift) > 0.0005) {
+            n.vel += (diff * n.response * res + magDrift) * dt;
             n.vel *= Math.exp(-dt * (3.5 + n.response * res * 0.45));
             n.pos = clamp(n.pos + n.vel * dt, n.minPos, n.maxPos);
             moved = true;
@@ -2772,7 +3048,13 @@
       const ballast = Math.round(this.ballastEnergy);
       let stars = 1;
 
-      if (this.mode === "pressure") {
+      if (this.mode === "magnetic") {
+        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
+          stars = 3;
+        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
+          stars = 2;
+        }
+      } else if (this.mode === "pressure") {
         if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
           stars = 3;
         } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
@@ -2906,6 +3188,20 @@
         depthBarriersCleared: this.obstacles.depthBarrier.clearedCount,
         perfectCount: this.perfectCount,
         pendulumBalances: this.nodes.map((n) => n.balancePct || 0),
+        magnetic: this.isMagneticMode()
+          ? {
+              zone: this.magnetic.zone,
+              fieldPolarity: this.magnetic.fieldPolarity,
+              playerPolarity: this.magnetic.playerPolarity,
+              strengthPct: Math.round(this.magnetic.strength * 100),
+              pendingZone: this.magnetic.pendingZone,
+              warningTimer: this.magnetic.warningTimer,
+              magSequences: this.magnetic.magSequences,
+              p1PosMatches: this.magnetic.p1PosMatches,
+              p2NegMatches: this.magnetic.p2NegMatches,
+              p3FluxMatches: this.magnetic.p3FluxMatches
+            }
+          : null,
         pressure: this.isPressureMode()
           ? {
               level: Math.round(this.pressure.level),

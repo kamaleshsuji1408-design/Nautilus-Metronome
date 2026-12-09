@@ -62,6 +62,13 @@
           <span class="current-strength-sub" id="hud-pressure-sub">STABILITY 100%</span>
         </div>
 
+        <!-- Phase 11 Magnetic Polarity & Strength card -->
+        <div class="metric-card current-card hidden" id="hud-magnetic-card">
+          <span class="metric-label">MAGNETIC</span>
+          <span class="metric-value-sm" id="hud-mag-val">+ POSITIVE</span>
+          <span class="current-strength-sub" id="hud-mag-sub">FIELD + · 65%</span>
+        </div>
+
         <!-- Phase 7 Pendulum 1, 2, 3 Balance Meters -->
         <div class="metric-card plat-progress-card hidden" id="hud-balance-card">
           <span class="metric-label">BALANCE</span>
@@ -172,6 +179,10 @@
           <button type="button" class="btn-sync btn-sync-p2 hidden" id="btn-stabilize" disabled>
             <span class="sync-label">STABILIZE</span>
             <span class="sync-hint">Ballast -10% · [Q]</span>
+          </button>
+          <button type="button" class="btn-sync btn-sync-p1 hidden" id="btn-polarity" disabled>
+            <span class="sync-label" id="polarity-label">POLARITY +</span>
+            <span class="sync-hint">Switch +/- · [Q / R]</span>
           </button>
         </div>
       </div>

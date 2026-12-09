@@ -34,6 +34,9 @@
         pressureCard: document.getElementById("hud-pressure-card"),
         pressureVal: document.getElementById("hud-pressure-val"),
         pressureSub: document.getElementById("hud-pressure-sub"),
+        magneticCard: document.getElementById("hud-magnetic-card"),
+        magVal: document.getElementById("hud-mag-val"),
+        magSub: document.getElementById("hud-mag-sub"),
         platCard: document.getElementById("hud-plat-card"),
         p1Progress: document.getElementById("hud-p1-progress"),
         p2Progress: document.getElementById("hud-p2-progress"),
@@ -83,6 +86,8 @@
         syncP3Label: document.getElementById("sync-p3-label"),
         syncP3Hint: document.getElementById("sync-p3-hint"),
         btnStabilize: document.getElementById("btn-stabilize"),
+        btnPolarity: document.getElementById("btn-polarity"),
+        polarityLabel: document.getElementById("polarity-label"),
 
         overlayMenu: document.getElementById("overlay-menu"),
         menuPhaseCards: document.getElementById("menu-phase-cards"),
@@ -235,6 +240,10 @@
         blurSelf(e);
         this.engine.stabilizePressure();
       });
+      this.el.btnPolarity.addEventListener("click", (e) => {
+        blurSelf(e);
+        this.engine.togglePolarity();
+      });
 
       this.el.btnNextPhase.addEventListener("click", (e) => {
         blurSelf(e);
@@ -293,7 +302,8 @@
         phase.mode === "precision" ||
         phase.mode === "multitempo" ||
         phase.mode === "hazard" ||
-        phase.mode === "pressure";
+        phase.mode === "pressure" ||
+        phase.mode === "magnetic";
       const isTempo = phase.mode === "tempo";
       const isObstacle = phase.mode === "obstacle";
       const isCurrent = phase.mode === "current";
@@ -302,25 +312,28 @@
       const isMultiTempo = phase.mode === "multitempo";
       const isHazard = phase.mode === "hazard";
       const isPressure = phase.mode === "pressure";
+      const isMagnetic = phase.mode === "magnetic";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
 
-      // Toggle Phase 2..10 HUD elements
+      // Toggle Phase 2..11 HUD elements
       this.el.platCard.classList.toggle("hidden", !isDual);
-      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure));
-      this.el.balanceCard.classList.toggle("hidden", !isPrecision);
+      this.el.p3Progress.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
+      this.el.balanceCard.classList.toggle("hidden", !(isPrecision || isMagnetic));
       this.el.resourceCard.classList.toggle("hidden", !isDual);
-      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure ? "BALLAST" : "ENERGY";
+      this.el.resourceLabel.textContent = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic ? "BALLAST" : "ENERGY";
       this.el.tempoCard.classList.toggle("hidden", !(isTempo || isMultiTempo));
       this.el.obstacleCard.classList.toggle("hidden", !(isObstacle || isHazard));
       this.el.currentCard.classList.toggle("hidden", !(isCurrent || isTriple));
       this.el.pressureCard.classList.toggle("hidden", !isPressure);
-      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure));
+      this.el.magneticCard.classList.toggle("hidden", !isMagnetic);
+      this.el.accuracyCard.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
       this.el.btnSync.classList.toggle("hidden", isDual);
       this.el.dualSyncGroup.classList.toggle("hidden", !isDual);
-      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure));
+      this.el.btnSyncP3.classList.toggle("hidden", !(isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic));
       this.el.btnStabilize.classList.toggle("hidden", !isPressure);
+      this.el.btnPolarity.classList.toggle("hidden", !isMagnetic);
 
       // Rebuild progress pips
       const req = phase.rules.requiredMatches;
@@ -334,7 +347,15 @@
 
       // Build dynamic objectives list
       let objDefs;
-      if (isPressure) {
+      if (isMagnetic) {
+        objDefs = [
+          { key: "p1Pos4", label: "1. +Polarity P1", countId: "obj-p1-count", max: 4 },
+          { key: "p2Neg4", label: "2. -Polarity P2", countId: "obj-p2-count", max: 4 },
+          { key: "p3Flux4", label: "3. Flux field P3", countId: "obj-p3-count", max: 4 },
+          { key: "magSeq3", label: "4. Mag sequences", countId: "obj-mg-count", max: 3 },
+          { key: "completeMatches", label: "5. Complete 18 matches", countId: "obj-match-count", max: 18 }
+        ];
+      } else if (isPressure) {
         objDefs = [
           { key: "p1Matches4", label: "1. Low-P & sync P1", countId: "obj-p1-count", max: 4 },
           { key: "p2Matches4", label: "2. Med-P & sync P2", countId: "obj-p2-count", max: 4 },
@@ -455,7 +476,7 @@
       playablePhases.forEach((p) => {
         const rec = progress.completedPhases[p.id];
         const card = document.createElement("div");
-        card.className = p.id === "L3P10" ? "phase-select-card featured" : "phase-select-card";
+        card.className = p.id === "L3P11" ? "phase-select-card featured" : "phase-select-card";
 
         const starsStr = rec ? "★".repeat(rec.stars) + "☆".repeat(3 - rec.stars) : "Not completed";
         const statsLine = rec
@@ -564,7 +585,8 @@
         snap.mode === "precision" ||
         snap.mode === "multitempo" ||
         snap.mode === "hazard" ||
-        snap.mode === "pressure";
+        snap.mode === "pressure" ||
+        snap.mode === "magnetic";
       const isTempo = snap.mode === "tempo";
       const isObstacle = snap.mode === "obstacle";
       const isCurrent = snap.mode === "current";
@@ -573,6 +595,7 @@
       const isMultiTempo = snap.mode === "multitempo";
       const isHazard = snap.mode === "hazard";
       const isPressure = snap.mode === "pressure";
+      const isMagnetic = snap.mode === "magnetic";
 
       // Timer
       this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
@@ -588,7 +611,7 @@
 
       // Resource Indicator & Platform counters (Phase 2, 3, 4, 5)
       if (isDual) {
-        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure ? snap.ballastEnergy : snap.resourceEnergy;
+        const energyVal = isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic ? snap.ballastEnergy : snap.resourceEnergy;
         this.el.energy.textContent = `${energyVal}%`;
         this.el.resourceCard.classList.toggle("low", energyVal <= 30);
 
@@ -622,12 +645,12 @@
                 ? snap.objectives.p2Clean3
                 : p2.matches >= p2.requiredMatches
         );
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) && snap.platforms[2]) {
           const p3 = snap.platforms[2];
           this.el.p3Progress.textContent = `P3 ${p3.matches}/${p3.requiredMatches}`;
           this.el.p3Progress.classList.toggle("done", p3.matches >= p3.requiredMatches);
         }
-        if (isPrecision && Array.isArray(snap.pendulumBalances)) {
+        if ((isPrecision || isMagnetic) && Array.isArray(snap.pendulumBalances)) {
           this.el.bal1.textContent = `W1 ${snap.pendulumBalances[0] || 0}%`;
           this.el.bal2.textContent = `W2 ${snap.pendulumBalances[1] || 0}%`;
           this.el.bal3.textContent = `W3 ${snap.pendulumBalances[2] || 0}%`;
@@ -670,7 +693,16 @@
         }
       }
 
-      if (isPressure && snap.pressure) {
+      if (isMagnetic && snap.magnetic) {
+        const p1c = document.getElementById("obj-p1-count");
+        const p2c = document.getElementById("obj-p2-count");
+        const p3c = document.getElementById("obj-p3-count");
+        const mgc = document.getElementById("obj-mg-count");
+        if (p1c) p1c.textContent = String(Math.min(snap.magnetic.p1PosMatches, 4));
+        if (p2c) p2c.textContent = String(Math.min(snap.magnetic.p2NegMatches, 4));
+        if (p3c) p3c.textContent = String(Math.min(snap.magnetic.p3FluxMatches, 4));
+        if (mgc) mgc.textContent = String(Math.min(snap.magnetic.magSequences, 3));
+      } else if (isPressure && snap.pressure) {
         const p1c = document.getElementById("obj-p1-count");
         const p2c = document.getElementById("obj-p2-count");
         const p3c = document.getElementById("obj-p3-count");
@@ -701,7 +733,16 @@
         }
       }
 
-      if (isPressure && snap.pressure) {
+      if (isMagnetic && snap.magnetic) {
+        const p1c = document.getElementById("obj-p1-count");
+        const p2c = document.getElementById("obj-p2-count");
+        const p3c = document.getElementById("obj-p3-count");
+        const mgc = document.getElementById("obj-mg-count");
+        if (p1c) p1c.textContent = String(Math.min(snap.magnetic.p1PosMatches, 4));
+        if (p2c) p2c.textContent = String(Math.min(snap.magnetic.p2NegMatches, 4));
+        if (p3c) p3c.textContent = String(Math.min(snap.magnetic.p3FluxMatches, 4));
+        if (mgc) mgc.textContent = String(Math.min(snap.magnetic.magSequences, 3));
+      } else if (isPressure && snap.pressure) {
         const pr = snap.pressure;
         this.el.pressureCard.classList.toggle("shifting", Boolean(pr.pendingEvent));
         this.el.pressureVal.textContent = pr.pendingEvent
@@ -710,7 +751,17 @@
         this.el.pressureSub.textContent = `STABILITY ${pr.stabilityPct}%`;
       }
 
-      if (isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure) {
+      if (isMagnetic && snap.magnetic) {
+        const mg = snap.magnetic;
+        this.el.magneticCard.classList.toggle("shifting", Boolean(mg.pendingZone));
+        this.el.magVal.textContent = mg.playerPolarity === 1 ? "+ POSITIVE" : "- NEGATIVE";
+        this.el.magSub.textContent = mg.pendingZone
+          ? `⚠ ${mg.pendingZone.toUpperCase()} ${mg.warningTimer.toFixed(1)}s`
+          : `FIELD ${mg.fieldPolarity === 1 ? "+" : "-"} · ${mg.strengthPct}%`;
+        this.el.polarityLabel.textContent = mg.playerPolarity === 1 ? "POLARITY +" : "POLARITY -";
+      }
+
+      if (isTempo || isObstacle || isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) {
         this.el.accuracyText.textContent = snap.hasAccuracySample ? `${snap.accuracy}%` : "--%";
       }
 
@@ -802,11 +853,14 @@
       if (isDual) {
         this.updateDualSyncButton(this.el.btnSyncP1, this.el.syncP1Label, this.el.syncP1Hint, snap.platforms[0], canSync, "A / 1");
         this.updateDualSyncButton(this.el.btnSyncP2, this.el.syncP2Label, this.el.syncP2Hint, snap.platforms[1], canSync, "D / 2");
-        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure) && snap.platforms[2]) {
+        if ((isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) && snap.platforms[2]) {
           this.updateDualSyncButton(this.el.btnSyncP3, this.el.syncP3Label, this.el.syncP3Hint, snap.platforms[2], canSync, "Key 3");
         }
         if (isPressure) {
           this.el.btnStabilize.disabled = !canSync || snap.ballastEnergy < 10;
+        }
+        if (isMagnetic) {
+          this.el.btnPolarity.disabled = !canSync;
         }
       } else {
         this.el.btnSync.disabled = !canSync;
@@ -859,6 +913,7 @@
       const isMultiTempo = phase.mode === "multitempo";
       const isHazard = phase.mode === "hazard";
       const isPressure = phase.mode === "pressure";
+      const isMagnetic = phase.mode === "magnetic";
 
       if (isObstacle) {
         this.el.completeTitle.textContent = "LEVEL 1 COMPLETED!";
@@ -878,14 +933,14 @@
       this.el.statMatches.textContent = String(result.matchesCompleted);
       this.el.statTime.textContent = `${result.completionTime.toFixed(1)}s`;
 
-      this.el.statAccuracyBox.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent));
-      this.el.statBallastBox.classList.toggle("hidden", !(isObstacle || isCurrent || isHazard || isPressure));
+      this.el.statAccuracyBox.classList.toggle("hidden", !(isTempo || isObstacle || isCurrent || isMagnetic));
+      this.el.statBallastBox.classList.toggle("hidden", !(isObstacle || isCurrent || isHazard || isPressure || isMagnetic));
       this.el.statChallengesBox.classList.toggle("hidden", !isCurrent);
       this.el.statP1Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP2Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP3Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statSeqBox.classList.toggle("hidden", !isTriple);
-      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure));
+      this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic));
       this.el.statSimBox.classList.toggle("hidden", !isMultiTempo);
       this.el.statHfBox.classList.toggle("hidden", !isHazard);
       this.el.statColBox.classList.toggle("hidden", !isHazard);
@@ -894,7 +949,7 @@
       this.el.statMatchesBox.classList.toggle("hidden", isObstacle || isCurrent || isTriple || isMultiTempo);
 
       this.el.completeStatsGrid.classList.remove("stats-grid-4", "stats-grid-5", "stats-grid-6");
-      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure) {
+      if (isCurrent || isTriple || isPrecision || isMultiTempo || isHazard || isPressure || isMagnetic) {
         this.el.completeStatsGrid.classList.add("stats-grid-6");
       } else if (isTempo || isObstacle) {
         this.el.completeStatsGrid.classList.add("stats-grid-5");
@@ -902,10 +957,10 @@
         this.el.completeStatsGrid.classList.add("stats-grid-4");
       }
 
-      if (isTempo || isObstacle || isCurrent) {
+      if (isTempo || isObstacle || isCurrent || isMagnetic) {
         this.el.statAccuracy.textContent = `${result.accuracy}%`;
       }
-      if (isObstacle || isCurrent || isHazard || isPressure) {
+      if (isObstacle || isCurrent || isHazard || isPressure || isMagnetic) {
         this.el.statBallast.textContent = `${result.ballastEnergy}%`;
       }
       if (isPressure) {

@@ -757,6 +757,42 @@
       if (eng.mode === "pressure") {
         this.drawPhase10Pressure(ctx, w, h, t);
       }
+
+      // Phase 11 Magnetic Reactor Field Rings & Polarity Warning
+      if (eng.mode === "magnetic") {
+        this.drawPhase11Magnetic(ctx, t);
+      }
+    }
+
+    drawPhase11Magnetic(ctx, t) {
+      const eng = this.engine;
+      const mag = eng.magnetic;
+      const lay = this.getLayout();
+      const bLast = lay.bridges[lay.bridges.length - 1];
+      const fieldColor = mag.fieldPolarity === 1 ? "rgba(56, 189, 248, 0.32)" : "rgba(167, 139, 250, 0.35)";
+
+      ctx.save();
+      ctx.strokeStyle = fieldColor;
+      ctx.lineWidth = 2;
+      for (let r = 0; r < 3; r++) {
+        const rad = 54 + r * 28 + Math.sin(t * 2.4 + r) * 6;
+        ctx.beginPath();
+        ctx.arc(lay.centerX, lay.bridges[1].y, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (mag.pendingZone) {
+        const pulse = 0.55 + 0.45 * Math.sin(t * 20);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.95 * pulse})`;
+        ctx.font = "800 12px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `⚠ MAGNETIC SHIFT TO ${mag.pendingZone.toUpperCase()} IN ${mag.warningTimer.toFixed(1)}s`,
+          lay.centerX,
+          bLast.y + 30
+        );
+      }
+      ctx.restore();
     }
 
     drawPhase10Pressure(ctx, w, h, t) {

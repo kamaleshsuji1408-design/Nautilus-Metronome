@@ -611,7 +611,65 @@
         ]
       }
     },
-    { id: "L3P11", level: 3, phase: 11, name: "Pressure Valve", difficulty: "Hard", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L3P12" },
+    // Level 3 – Phase 11 (Magnetic Current Challenge)
+    {
+      id: "L3P11",
+      level: 3,
+      phase: 11,
+      name: "Magnetic Current Challenge",
+      difficulty: "Very Hard",
+      category: "Advanced Force Management",
+      environment: "Abyssal Magnetic Reactor",
+      implemented: true,
+      mode: "magnetic",
+      unlockedByDefault: true,
+      nextPhaseId: "L3P12",
+      briefing: {
+        description:
+          "Control three pendulums inside the Abyssal Magnetic Reactor. Switch between Positive (+) and Negative (-) polarity to counter magnetic attraction and repulsion across 18 matches.",
+        steps: [
+          "Use Positive (+) polarity to sync P1 (4×) and Negative (-) polarity to sync P2 (4×).",
+          "Balance P3 under Fluctuating magnetic fields (4×) and toggle POLARITY (Q / R) as zones shift.",
+          "Complete 3 magnetic stabilization sequences (+200 bonus) and 18 total matches in 180s."
+        ]
+      },
+      rules: {
+        durationSeconds: 180,
+        requiredMatches: 18,
+        requiredP1Matches: 4,
+        requiredP2Matches: 4,
+        requiredP3Matches: 4,
+        requiredMagSeq: 3,
+        basePoints: 100,
+        perfectBonus: 50,
+        magSeqBonus: 200,
+        comboMultiplierStep: 0.5,
+        weightTolerance: 0.09,
+        fieldWarningDuration: 2.0,
+        fieldSwitchInterval: 12.0,
+        initialWeights: { node1: 0.28, node2: 0.72, node3: 0.24 },
+        pendulumSpecs: [
+          { id: 1, label: "W1", mass: 0.75, response: 15, minPos: 0.16, maxPos: 0.84, weightTag: "+MAG" },
+          { id: 2, label: "W2", mass: 1.0, response: 11, minPos: 0.12, maxPos: 0.88, weightTag: "-MAG" },
+          { id: 3, label: "W3", mass: 1.35, response: 7.5, minPos: 0.06, maxPos: 0.94, weightTag: "±MAG" }
+        ],
+        stagesP1: [
+          { target: 0.46, platformFreq: 0.48, gateWidth: 0.36, currentScale: 0.06, label: "Pos Coil I" },
+          { target: 0.64, platformFreq: 0.52, gateWidth: 0.36, currentScale: 0.06, label: "Pos Coil II" },
+          { target: 0.34, platformFreq: 0.50, gateWidth: 0.36, currentScale: 0.06, label: "Pos Coil III" }
+        ],
+        stagesP2: [
+          { target: 0.38, platformFreq: 0.58, gateWidth: 0.30, currentScale: 0.12, label: "Neg Coil I" },
+          { target: 0.66, platformFreq: 0.62, gateWidth: 0.30, currentScale: 0.12, label: "Neg Coil II" },
+          { target: 0.48, platformFreq: 0.60, gateWidth: 0.30, currentScale: 0.12, label: "Neg Coil III" }
+        ],
+        stagesP3: [
+          { target: 0.72, platformFreq: 0.66, gateWidth: 0.24, currentScale: 0.18, label: "Flux Core I" },
+          { target: 0.28, platformFreq: 0.72, gateWidth: 0.24, currentScale: 0.18, label: "Flux Core II" },
+          { target: 0.54, platformFreq: 0.68, gateWidth: 0.24, currentScale: 0.18, label: "Flux Core III" }
+        ]
+      }
+    },
     { id: "L3P12", level: 3, phase: 12, name: "Abyssal Tide", difficulty: "Expert", category: "Advanced Resource Management", environment: "Bioluminescent Trench", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P13" },
     // Level 4 (Phases 13..16)
     { id: "L4P13", level: 4, phase: 13, name: "Basalt Chime", difficulty: "Expert", category: "Advanced Resource Management", environment: "Magma Faultline", implemented: false, unlockedByDefault: false, nextPhaseId: "L4P14" },
