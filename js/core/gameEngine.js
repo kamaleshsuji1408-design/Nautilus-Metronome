@@ -99,15 +99,19 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse";
+      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse" || this.mode === "finale";
     }
 
     isEchoMode() {
-      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse";
+      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse" || this.mode === "finale";
     }
 
     isChronoMode() {
-      return this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse";
+      return this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse" || this.mode === "finale";
+    }
+
+    isFinaleMode() {
+      return this.mode === "finale";
     }
 
     isTimeLoopMode() {
@@ -293,6 +297,10 @@
         warningTimer: 0,
         activePulseTimer: 0
       };
+      this.finale = {
+        systemsStabilized: 0,
+        bossProgress: 0
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -352,7 +360,16 @@
         ];
       }
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -779,7 +796,16 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -919,7 +945,16 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isCollapseMode()) {
+        if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -1181,7 +1216,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse") {
+      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse" || this.mode === "finale") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1980,7 +2015,16 @@
 
       let echoBonus = 0;
       let echoTag = "";
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2064,7 +2108,16 @@
         message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2120,7 +2173,16 @@
         }
       }
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2164,7 +2226,16 @@
         }
       }
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2226,7 +2297,16 @@
         }
       }
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -2261,7 +2341,16 @@
         }
       }
 
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.chamber1) {
           this.objectives.chamber1 = true;
           this.emit("objective", { key: "chamber1" });
@@ -2297,7 +2386,42 @@
         }
       }
 
-      const allComplete = this.isCollapseMode()
+      if (this.isFinaleMode()) {
+        if (this.matchesCompleted >= 4 && !this.objectives.sysQuantum) {
+          this.objectives.sysQuantum = true;
+          this.finale.systemsStabilized += 1;
+          this.emit("objective", { key: "sysQuantum" });
+        }
+        if (this.echo.echoesManaged >= this.rules.requiredEchoes && !this.objectives.sysEcho) {
+          this.objectives.sysEcho = true;
+          this.finale.systemsStabilized += 1;
+          this.emit("objective", { key: "sysEcho" });
+        }
+        if (this.matchesCompleted >= 12 && !this.objectives.sysMagnetic) {
+          this.objectives.sysMagnetic = true;
+          this.finale.systemsStabilized += 1;
+          this.emit("objective", { key: "sysMagnetic" });
+        }
+        if (this.tripleSeq.sequencesCompleted >= this.rules.requiredSequences && !this.objectives.sysAbyssal) {
+          this.objectives.sysAbyssal = true;
+          this.finale.systemsStabilized += 1;
+          this.emit("objective", { key: "sysAbyssal" });
+        }
+        if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability90) {
+          this.objectives.stability90 = true;
+          this.emit("objective", { key: "stability90" });
+        }
+        this.finale.bossProgress = Math.min(100, Math.round((this.finale.systemsStabilized / 5) * 100));
+      }
+
+      const allComplete = this.isFinaleMode()
+        ? this.objectives.sysQuantum &&
+          this.objectives.sysEcho &&
+          this.objectives.sysMagnetic &&
+          this.objectives.sysChrono &&
+          this.objectives.sysAbyssal &&
+          this.objectives.stability90
+        : this.isCollapseMode()
         ? this.objectives.chamber1 &&
           this.objectives.chamber2 &&
           this.objectives.chamber3 &&
@@ -2452,6 +2576,12 @@
       if (r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.reactor4 && !this.isTimeLoopMode()) {
         this.objectives.reactor4 = true;
         this.emit("objective", { key: "reactor4" });
+      }
+      if (this.isFinaleMode() && r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.sysChrono) {
+        this.objectives.sysChrono = true;
+        this.finale.systemsStabilized += 1;
+        this.finale.bossProgress = Math.min(100, Math.round((this.finale.systemsStabilized / 5) * 100));
+        this.emit("objective", { key: "sysChrono" });
       }
       if (this.isCollapseMode() && r.stabilizations >= this.rules.requiredReactorStabilizations && !this.objectives.overload4) {
         this.objectives.overload4 = true;
@@ -2969,7 +3099,16 @@
     }
 
     stabilizePressure() {
-      if (this.isCollapseMode()) {
+      if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -4202,12 +4341,12 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse") {
+      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "guardian" || this.mode === "collapse" || this.mode === "finale") {
         this.updateQuantumSystem(dt);
-        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse") {
+        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core" || this.mode === "collapse" || this.mode === "finale") {
           this.updateEchoSystem(dt);
         }
-        if (this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse") {
+        if (this.mode === "chrono" || this.mode === "timeloop" || this.mode === "collapse" || this.mode === "finale") {
           this.updateChronoSystem(dt);
         }
         if (this.mode === "timeloop") {
@@ -4227,7 +4366,16 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isCollapseMode()) {
+          if (this.isFinaleMode()) {
+        this.objectives = {
+          sysQuantum: false,
+          sysEcho: false,
+          sysMagnetic: false,
+          sysChrono: false,
+          sysAbyssal: false,
+          stability90: false
+        };
+      } else if (this.isCollapseMode()) {
         this.objectives = {
           chamber1: false,
           chamber2: false,
@@ -4728,6 +4876,12 @@
               pulsesAdapted: this.guardian.pulsesAdapted,
               warningTimer: this.guardian.warningTimer,
               activePulseTimer: this.guardian.activePulseTimer
+            }
+          : null,
+        finale: this.isFinaleMode()
+          ? {
+              systemsStabilized: this.finale.systemsStabilized,
+              bossProgress: this.finale.bossProgress
             }
           : null,
         tripleSeq:

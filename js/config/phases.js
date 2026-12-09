@@ -1036,7 +1036,46 @@
       },
       nextPhaseId: "L5P20"
     },
-    { id: "L5P20", level: 5, phase: 20, name: "Heart of Nautilus", difficulty: "Master", category: "Advanced Resource Management", environment: "Nautilus Core", implemented: false, unlockedByDefault: false, nextPhaseId: null }
+    {
+      id: "L5P20",
+      level: 5,
+      phase: 20,
+      name: "Nautilus Metronome: Grand Finale",
+      difficulty: "Master",
+      category: "Grand Finale",
+      environment: "The Nautilus Core",
+      mode: "finale",
+      implemented: true,
+      unlockedByDefault: true,
+      durationSeconds: 360,
+      pendulumCount: 3,
+      platformCount: 3,
+      rules: {
+        requiredMatches: 20,
+        requiredSequences: 5,
+        requiredEchoes: 8,
+        requiredReactorStabilizations: 4,
+        requiredStability: 90,
+        basePoints: 250,
+        perfectBonus: 125,
+        tripleSeqBonus: 500,
+        reactorStabilizeBonus: 500,
+        echoBonus: 160,
+        finaleVictoryBonus: 1000,
+        platformSpeed: 0.50,
+        platform2Speed: 0.60,
+        platform3Speed: 0.70,
+        syncWindow: 0.16,
+        pendulum1Range: [0.22, 0.78],
+        pendulum2Range: [0.20, 0.80],
+        pendulum3Range: [0.18, 0.82],
+        p1TargetBalance: 0.50,
+        p2TargetBalance: 0.50,
+        p3TargetBalance: 0.50,
+        balanceTolerance: 0.16
+      },
+      nextPhaseId: null
+    }
   ];
 
   NautilusGame.PhaseRegistry = {
