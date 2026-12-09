@@ -764,10 +764,10 @@
       }
 
       // Phase 13 Quantum Resonance Reactor Rings & Instability Warning
-      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop") {
+      if (eng.mode === "quantum" || eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop" || eng.mode === "core") {
         this.drawPhase13Quantum(ctx, t);
       }
-      if (eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop") {
+      if (eng.mode === "echo" || eng.mode === "chrono" || eng.mode === "timeloop" || eng.mode === "core") {
         this.drawPhase14Echo(ctx, t);
       }
       if (eng.mode === "chrono" || eng.mode === "timeloop") {
@@ -776,6 +776,32 @@
       if (eng.mode === "timeloop") {
         this.drawPhase16TimeLoop(ctx, t);
       }
+      if (eng.mode === "core") {
+        this.drawPhase17Core(ctx, t);
+      }
+    }
+
+    drawPhase17Core(ctx, t) {
+      const eng = this.engine;
+      const c = eng.core;
+      if (!c) return;
+      const lay = this.getLayout();
+      const isFull = c.state === "full_resonance";
+      const isAwake = c.state === "awakening";
+
+      ctx.save();
+      const coreColor = isFull
+        ? "rgba(52, 211, 153, 0.50)"
+        : isAwake
+          ? "rgba(34, 211, 238, 0.42)"
+          : "rgba(167, 139, 250, 0.30)";
+      const rad = 40 + (c.energy / 100) * 38 + Math.sin(t * (isFull ? 6 : 2.5)) * 6;
+      ctx.strokeStyle = coreColor;
+      ctx.lineWidth = isFull ? 3.5 : 2.2;
+      ctx.beginPath();
+      ctx.arc(lay.centerX, lay.bridges[1].y, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawPhase16TimeLoop(ctx, t) {

@@ -99,11 +99,11 @@
     }
 
     isQuantumMode() {
-      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop";
+      return this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core";
     }
 
     isEchoMode() {
-      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop";
+      return this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core";
     }
 
     isChronoMode() {
@@ -112,6 +112,10 @@
 
     isTimeLoopMode() {
       return this.mode === "timeloop";
+    }
+
+    isCoreMode() {
+      return this.mode === "core";
     }
 
     setPhase(phaseConfig) {
@@ -268,6 +272,12 @@
         cycleDuration: 18,
         direction: 1
       };
+      this.core = {
+        energy: 25,
+        state: "dormant", // dormant | awakening | full_resonance
+        chambersActivated: 0,
+        coreActivated: false
+      };
 
       if (this.isPrecisionMode() && Array.isArray(this.rules.pendulumSpecs)) {
         const initVals = [init.node1, init.node2, init.node3];
@@ -327,7 +337,17 @@
         ];
       }
 
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -725,7 +745,17 @@
       const maxP = node.maxPos !== undefined ? node.maxPos : 0.94;
       const clamped = clamp(nextPos, minP, maxP);
 
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -836,7 +866,17 @@
       const tol = this.rules.weightTolerance;
 
       if (this.isDualMode()) {
-        if (this.isTimeLoopMode()) {
+        if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -1069,7 +1109,7 @@
       if (this.state !== "playing") return false;
       this.sound.ensureContext();
 
-      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop") {
+      if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
         return this.triggerQuantumSync(platformId || this.pickSmartPlatformId());
       }
       if (this.mode === "quantum") {
@@ -1868,7 +1908,17 @@
 
       let echoBonus = 0;
       let echoTag = "";
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -1923,7 +1973,17 @@
         message: `Q${plat.id} ${tag}! +${points} pts${seqTag}${echoTag}`
       });
 
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -1950,7 +2010,17 @@
         }
       }
 
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         if (this.matchesCompleted >= this.rules.requiredMatches && !this.objectives.matches20) {
           this.objectives.matches20 = true;
           this.emit("objective", { key: "matches20" });
@@ -1965,7 +2035,58 @@
         }
       }
 
-      const allComplete = this.isTimeLoopMode()
+      if (this.isCoreMode()) {
+        this.core.energy = Math.min(100, this.core.energy + 6);
+        if (this.platforms[0].matches >= this.rules.requiredP1Matches && !this.objectives.chamber1) {
+          this.objectives.chamber1 = true;
+          this.core.chambersActivated += 1;
+          this.emit("objective", { key: "chamber1" });
+        }
+        if (this.platforms[1].matches >= this.rules.requiredP2Matches && !this.objectives.chamber2) {
+          this.objectives.chamber2 = true;
+          this.core.chambersActivated += 1;
+          this.emit("objective", { key: "chamber2" });
+        }
+        if (this.platforms[2].matches >= this.rules.requiredP3Matches && !this.objectives.chamber3) {
+          this.objectives.chamber3 = true;
+          this.core.chambersActivated += 1;
+          this.emit("objective", { key: "chamber3" });
+        }
+        if (this.echo.echoesManaged >= this.rules.requiredEchoes && !this.objectives.echoes8) {
+          this.objectives.echoes8 = true;
+          this.emit("objective", { key: "echoes8" });
+        }
+        if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability85) {
+          this.objectives.stability85 = true;
+          this.emit("objective", { key: "stability85" });
+        }
+        if (
+          this.objectives.chamber1 &&
+          this.objectives.chamber2 &&
+          this.objectives.chamber3 &&
+          this.objectives.sequences5 &&
+          this.objectives.echoes8 &&
+          this.objectives.stability85 &&
+          !this.objectives.coreActivation
+        ) {
+          this.objectives.coreActivation = true;
+          this.core.coreActivated = true;
+          this.core.energy = 100;
+          this.core.state = "full_resonance";
+          this.score += this.rules.coreActivationBonus || 500;
+          this.emit("objective", { key: "coreActivation" });
+        }
+      }
+
+      const allComplete = this.isCoreMode()
+        ? this.objectives.chamber1 &&
+          this.objectives.chamber2 &&
+          this.objectives.chamber3 &&
+          this.objectives.sequences5 &&
+          this.objectives.echoes8 &&
+          this.objectives.stability85 &&
+          this.objectives.coreActivation
+        : this.isTimeLoopMode()
         ? this.objectives.matches20 &&
           this.objectives.sequences5 &&
           this.objectives.echoes10 &&
@@ -2107,6 +2228,21 @@
       this.emit("feedback", { kind: "success", message: `✓ Chrono Reactor Stabilized! +${bonus} pts` });
       this.emit("stateChange", this.getSnapshot());
       return true;
+    }
+
+    updateCoreSystem(dt) {
+      const c = this.core;
+      if (c.energy >= 80) {
+        c.state = "full_resonance";
+      } else if (c.energy >= 45) {
+        c.state = "awakening";
+      } else {
+        c.state = "dormant";
+      }
+      if (this.quantum.stabilityPct >= this.rules.requiredStability && !this.objectives.stability85) {
+        this.objectives.stability85 = true;
+        this.emit("objective", { key: "stability85" });
+      }
     }
 
     updateTimeLoopSystem(dt) {
@@ -2568,7 +2704,17 @@
     }
 
     stabilizePressure() {
-      if (this.isTimeLoopMode()) {
+      if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -3772,9 +3918,9 @@
         this.updatePressureSystem(dt);
         this.updateMagneticSystem(dt);
         this.objectives.pressureStable = this.pressure.stabilityPct >= 50;
-      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop") {
+      } else if (this.mode === "quantum" || this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
         this.updateQuantumSystem(dt);
-        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop") {
+        if (this.mode === "echo" || this.mode === "chrono" || this.mode === "timeloop" || this.mode === "core") {
           this.updateEchoSystem(dt);
         }
         if (this.mode === "chrono" || this.mode === "timeloop") {
@@ -3782,6 +3928,9 @@
         }
         if (this.mode === "timeloop") {
           this.updateTimeLoopSystem(dt);
+        }
+        if (this.mode === "core") {
+          this.updateCoreSystem(dt);
         }
       }
 
@@ -3791,7 +3940,17 @@
         this.nodes.forEach((n) => {
           const diff = n.targetPos - n.pos;
           let magDrift = 0;
-          if (this.isTimeLoopMode()) {
+          if (this.isCoreMode()) {
+        this.objectives = {
+          chamber1: false,
+          chamber2: false,
+          chamber3: false,
+          sequences5: false,
+          echoes8: false,
+          stability85: false,
+          coreActivation: false
+        };
+      } else if (this.isTimeLoopMode()) {
         this.objectives = {
           matches20: false,
           sequences5: false,
@@ -4100,6 +4259,8 @@
         maxConsecutiveEchoSyncs: this.echo.maxConsecutiveEchoSyncs,
         reactorStabilizations: this.reactor.stabilizations,
         loopCycles: this.timeloop.cycle,
+        coreEnergy: Math.round(this.core.energy),
+        chambersActivated: this.core.chambersActivated,
         ballastEnergy: ballast,
         challengesCompleted: this.current.challengesCompleted,
         p1Matches: this.platforms[0] ? this.platforms[0].matches : 0,
@@ -4244,6 +4405,14 @@
               cycleTimer: this.timeloop.cycleTimer,
               cycleDuration: this.timeloop.cycleDuration,
               direction: this.timeloop.direction
+            }
+          : null,
+        core: this.isCoreMode()
+          ? {
+              energy: Math.round(this.core.energy),
+              state: this.core.state,
+              chambersActivated: this.core.chambersActivated,
+              coreActivated: this.core.coreActivated
             }
           : null,
         tripleSeq:
