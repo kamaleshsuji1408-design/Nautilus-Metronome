@@ -946,6 +946,14 @@
       category: "Ultimate Energy Synchronization",
       environment: "Ancient Abyssal Core",
       mode: "core",
+      briefing: {
+        description: "Awaken the Ancient Abyssal Core by charging all three energy chambers.",
+        steps: [
+          "Activate Energy Chambers 1, 2, and 3 with 5 syncs each.",
+          "Manage 8 temporal echo pulses and 5 triple sequences.",
+          "Reach 85%+ stability to trigger Final Core Activation."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 240,
@@ -987,6 +995,14 @@
       category: "Ultimate Energy Synchronization",
       environment: "Abyssal Guardian Chamber",
       mode: "guardian",
+      briefing: {
+        description: "Endure the Abyssal Guardian's energy pulses while stabilizing all three chambers.",
+        steps: [
+          "Watch for Guardian pulse warnings and sync during active pulses.",
+          "Adapt to 8 Guardian pulses and complete 6 triple sequences.",
+          "Stabilize all 3 chambers at 85%+ core stability."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 250,
@@ -1027,6 +1043,14 @@
       category: "Ultimate Survival and Synchronization",
       environment: "Unstable Abyssal Reactor",
       mode: "collapse",
+      briefing: {
+        description: "Prevent total reactor collapse under extreme instability, echoes, and overloads.",
+        steps: [
+          "Stabilize Chambers 1-3 with 6 matches each.",
+          "Prevent 4 reactor overloads and manage 10 echo pulses.",
+          "Complete 5 triple sequences at 85%+ stability."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 270,
@@ -1069,6 +1093,14 @@
       category: "Grand Finale",
       environment: "The Nautilus Core",
       mode: "finale",
+      briefing: {
+        description: "Stabilize all five core systems of The Nautilus Core in the Grand Finale.",
+        steps: [
+          "Stabilize Quantum, Echo, Magnetic, Chrono, and Abyssal systems.",
+          "Use Stabilize Reactor to keep energy under control.",
+          "Maintain 90%+ stability to complete G1610 – Nautilus Metronome."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 360,
