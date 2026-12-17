@@ -662,7 +662,7 @@
         const list1 = this.rules.stagesP1;
         return list1[this.platforms[0].stageIndex % list1.length];
       }
-      const stages = this.rules.stages || [{ node1: 0.30, node2: 0.70, cadence: 1.0, speed: 0.45 }];
+      const stages = this.rules.stages || [{ label: "Resonance", node1: 0.30, node2: 0.70, cadence: 1.0, speed: 0.45, platformFreq: 0.45 }];
       return stages[Math.min(this.stageIndex, stages.length - 1)];
     }
 

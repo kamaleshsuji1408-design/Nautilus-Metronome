@@ -572,7 +572,7 @@
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        `PLATFORM CADENCE · ${stage.label.toUpperCase()} (${(stage.platformFreq * 60).toFixed(0)} BPM)`,
+        `PLATFORM CADENCE · ${(stage.label || "RESONANCE").toUpperCase()} (${((stage.platformFreq || 0.45) * 60).toFixed(0)} BPM)`,
         centerX,
         bridgeY - 28
       );
