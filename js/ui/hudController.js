@@ -623,7 +623,7 @@
             <span class="tag-pill">${p.difficulty}</span>
           </div>
           <h3 class="phase-card-title">${p.name}</h3>
-          <p class="phase-card-desc">${p.briefing.description}</p>
+          <p class="phase-card-desc">${(p.briefing && p.briefing.description) || `${p.category} · ${p.environment}`}</p>
           <div class="phase-card-stats">${statsLine}</div>
           <button type="button" class="btn btn-primary btn-md" data-play-phase="${p.id}">
             ▶ Play Phase ${p.phase}
