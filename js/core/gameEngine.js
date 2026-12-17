@@ -140,7 +140,7 @@
     reset() {
       const init = this.rules.initialWeights || { node1: 0.25, node2: 0.5, node3: 0.75 };
       this.state = "ready";
-      this.timeRemaining = this.rules.durationSeconds;
+      this.timeRemaining = this.rules.durationSeconds || this.phase.durationSeconds || 180;
       this.elapsedAmbient = 0;
       this.elapsedPlaying = 0;
       this.completingTimer = 0;

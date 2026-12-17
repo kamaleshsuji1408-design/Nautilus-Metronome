@@ -577,10 +577,18 @@
       this.el.startDiff.textContent = phase.difficulty;
       this.el.startCat.textContent = phase.category;
       this.el.startEnv.textContent = phase.environment;
-      this.el.startDesc.textContent = phase.briefing.description;
+      const briefing = phase.briefing || {
+        description: `${phase.name} — ${phase.category} in ${phase.environment}.`,
+        steps: [
+          "Balance all three pendulums inside their target zones.",
+          "Synchronize each platform when its cadence aligns.",
+          "Complete all phase objectives before the timer runs out."
+        ]
+      };
+      this.el.startDesc.textContent = briefing.description;
 
       this.el.startHowto.innerHTML = "";
-      phase.briefing.steps.forEach((step, idx) => {
+      briefing.steps.forEach((step, idx) => {
         const row = document.createElement("div");
         row.className = "howto-step";
         row.innerHTML = `<span class="howto-num">${idx + 1}</span><span>${step}</span>`;
@@ -734,14 +742,15 @@
       const isFinale = snap.mode === "finale";
 
       // Timer
-      this.el.timer.textContent = `${snap.timeRemaining.toFixed(1)}s`;
-      this.el.timerCard.classList.toggle("warning", snap.timeRemaining <= 15 && snap.timeRemaining > 9);
-      this.el.timerCard.classList.toggle("critical", snap.timeRemaining <= 9 && snap.state === "playing");
+      const timeRem = Number.isFinite(snap.timeRemaining) ? snap.timeRemaining : 0;
+      this.el.timer.textContent = `${timeRem.toFixed(1)}s`;
+      this.el.timerCard.classList.toggle("warning", timeRem <= 15 && timeRem > 9);
+      this.el.timerCard.classList.toggle("critical", timeRem <= 9 && snap.state === "playing");
 
       // Score & Combo Multiplier
       this.el.score.textContent = String(snap.score);
       this.el.combo.textContent = isDual && snap.combo > 0
-        ? `${snap.combo}x (×${snap.comboMultiplier.toFixed(1)})`
+        ? `${snap.combo}x (×${(snap.comboMultiplier || 1).toFixed(1)})`
         : `${snap.combo}x`;
       this.el.comboCard.classList.toggle("active", snap.combo > 0);
 
