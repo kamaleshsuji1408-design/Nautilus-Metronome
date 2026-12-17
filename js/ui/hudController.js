@@ -1241,7 +1241,11 @@
       const isMagnetic = phase.mode === "magnetic";
       const isFinale3 = phase.mode === "finale3";
 
-      if (isObstacle) {
+      if (isFinale) {
+        this.el.completeTitle.textContent = "NAUTILUS CORE STABILIZED!";
+        this.el.completeSubtitle.textContent = "ALL 5 LEVELS & 20 PHASES COMPLETED – YOU HAVE MASTERED THE NAUTILUS METRONOME!";
+        this.el.completeSubtitle.classList.remove("hidden");
+      } else if (isObstacle) {
         this.el.completeTitle.textContent = "LEVEL 1 COMPLETED!";
         this.el.completeSubtitle.textContent = "PHASE 4 – ABYSSAL OBSTACLE CHALLENGE COMPLETED!";
         this.el.completeSubtitle.classList.remove("hidden");
@@ -1356,7 +1360,11 @@
       });
 
       const nextPhase = phase.nextPhaseId ? this.registry.getById(phase.nextPhaseId) : null;
-      if (isObstacle) {
+      if (isFinale) {
+        this.el.completeTitle.textContent = "NAUTILUS CORE STABILIZED!";
+        this.el.completeSubtitle.textContent = "ALL 5 LEVELS & 20 PHASES COMPLETED – YOU HAVE MASTERED THE NAUTILUS METRONOME!";
+        this.el.completeSubtitle.classList.remove("hidden");
+      } else if (isObstacle) {
         this.el.unlockBanner.innerHTML = "🔓 <strong>Level 2 – Phase 5: Deep Current Control</strong> Unlocked!";
         this.el.btnNextPhase.textContent = "Continue to Level 2 →";
       } else if (isMultiTempo) {
