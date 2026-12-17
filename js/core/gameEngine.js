@@ -138,7 +138,7 @@
     }
 
     reset() {
-      const init = this.rules.initialWeights;
+      const init = this.rules.initialWeights || { node1: 0.25, node2: 0.5, node3: 0.75 };
       this.state = "ready";
       this.timeRemaining = this.rules.durationSeconds;
       this.elapsedAmbient = 0;
