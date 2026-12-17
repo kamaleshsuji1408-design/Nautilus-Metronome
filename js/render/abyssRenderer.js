@@ -755,7 +755,7 @@
 
       // Phase 10 Pressure Chamber Pipes & Warning
       if (eng.mode === "pressure" || eng.mode === "finale3") {
-        this.drawPhase10Pressure(ctx, w, h, t);
+        this.drawPhase10Pressure(ctx, lay.w, lay.h, t);
       }
 
       // Phase 11 Magnetic Reactor Field Rings & Polarity Warning

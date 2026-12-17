@@ -1194,6 +1194,7 @@
       }
       const p1 = this.platforms[0];
       const p2 = this.platforms[1];
+      if (!p1 || !p2) return 1;
       if (p1.inBeatWindow && !p2.inBeatWindow) return 1;
       if (p2.inBeatWindow && !p1.inBeatWindow) return 2;
       if (p1.inBeatWindow && p2.inBeatWindow) {
