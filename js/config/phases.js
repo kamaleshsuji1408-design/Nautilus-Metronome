@@ -802,6 +802,14 @@
       category: "Advanced Energy Synchronization",
       environment: "Quantum Echo Chamber",
       mode: "echo",
+      briefing: {
+        description: "Synchronize three quantum platforms while managing returning temporal echo pulses.",
+        steps: [
+          "Sync each platform to generate a returning temporal echo.",
+          "Catch returning echoes when their ring turns cyan (ECHO READY!).",
+          "Maintain 75%+ quantum stability and complete 4 triple sequences."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 210,
@@ -840,6 +848,14 @@
       category: "Time and Energy Management",
       environment: "Deep Abyss Chrono Reactor",
       mode: "chrono",
+      briefing: {
+        description: "Prevent the Chrono Reactor from overloading while managing temporal echo pulses.",
+        steps: [
+          "Monitor the Reactor meter and stabilize before energy hits 85%.",
+          "Manage 8 returning temporal echo pulses across all three platforms.",
+          "Complete 5 matches per platform and 4 triple sequences."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 220,
@@ -882,6 +898,14 @@
       category: "Time and Energy Management",
       environment: "Quantum Time Loop Core",
       mode: "timeloop",
+      briefing: {
+        description: "Master repeating quantum time loops that invert platform direction each cycle.",
+        steps: [
+          "Adapt to forward and inverted time-loop cycles.",
+          "Manage 10 echo replays and stabilize the reactor 5 times.",
+          "Complete 20 matches and 5 triple sequences at 80%+ stability."
+        ]
+      },
       implemented: true,
       unlockedByDefault: true,
       durationSeconds: 230,
