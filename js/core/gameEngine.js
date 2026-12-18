@@ -676,31 +676,7 @@
     }
 
     getObstacleStatus() {
-      if (this.mode === "quantum") {
-        if ((this.highestCombo >= 7 && this.quantum.stabilityPct >= 85 && this.perfectCount >= 4) || this.highestCombo >= 10) {
-          stars = 3;
-        } else if (this.highestCombo >= 4 || this.quantum.stabilityPct >= 80) {
-          stars = 2;
-        }
-      } else if (this.mode === "finale3") {
-        if ((this.highestCombo >= 7 && accuracy >= 75 && this.hazards.collisionCount <= 2) || this.highestCombo >= 10) {
-          stars = 3;
-        } else if (this.highestCombo >= 4 || this.tripleSeq.sequencesCompleted >= 3) {
-          stars = 2;
-        }
-      } else if (this.mode === "magnetic") {
-        if ((this.highestCombo >= 6 && accuracy >= 75 && this.magnetic.magSequences >= 3) || this.highestCombo >= 9) {
-          stars = 3;
-        } else if (this.highestCombo >= 3 || this.magnetic.magSequences >= 2) {
-          stars = 2;
-        }
-      } else if (this.mode === "pressure") {
-        if ((this.highestCombo >= 6 && this.pressure.stabilityPct >= 70 && this.perfectCount >= 4) || this.highestCombo >= 9) {
-          stars = 3;
-        } else if (this.highestCombo >= 3 || this.pressure.stabilityPct >= 55) {
-          stars = 2;
-        }
-      } else if (this.mode === "hazard") {
+      if (this.mode === "hazard") {
         if (this.platforms.some((p) => p.penaltyTimer > 0)) {
           return { code: "penalty", label: "⛔ HAZARD SLOWDOWN", level: "danger" };
         }
