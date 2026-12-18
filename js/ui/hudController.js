@@ -353,14 +353,6 @@
       const isGuardian = phase.mode === "guardian";
       const isCollapse = phase.mode === "collapse";
       const isFinale = phase.mode === "finale";
-      const isQuantum = phase.mode === "quantum";
-      const isEcho = phase.mode === "echo";
-      const isChrono = phase.mode === "chrono";
-      const isTimeLoop = phase.mode === "timeloop";
-      const isCore = phase.mode === "core";
-      const isGuardian = phase.mode === "guardian";
-      const isCollapse = phase.mode === "collapse";
-      const isFinale = phase.mode === "finale";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
