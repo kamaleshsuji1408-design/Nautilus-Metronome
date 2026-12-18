@@ -353,6 +353,14 @@
       const isGuardian = phase.mode === "guardian";
       const isCollapse = phase.mode === "collapse";
       const isFinale = phase.mode === "finale";
+      const isQuantum = phase.mode === "quantum";
+      const isEcho = phase.mode === "echo";
+      const isChrono = phase.mode === "chrono";
+      const isTimeLoop = phase.mode === "timeloop";
+      const isCore = phase.mode === "core";
+      const isGuardian = phase.mode === "guardian";
+      const isCollapse = phase.mode === "collapse";
+      const isFinale = phase.mode === "finale";
 
       this.el.phaseSubtitle.innerHTML = `LEVEL ${phase.level} – PHASE ${phase.phase}: ${phase.name} <span class="tag-pill" id="phase-difficulty">${phase.difficulty}</span>`;
       this.el.envBadge.textContent = phase.environment;
@@ -1240,6 +1248,14 @@
       const isPressure = phase.mode === "pressure";
       const isMagnetic = phase.mode === "magnetic";
       const isFinale3 = phase.mode === "finale3";
+      const isQuantum = phase.mode === "quantum";
+      const isEcho = phase.mode === "echo";
+      const isChrono = phase.mode === "chrono";
+      const isTimeLoop = phase.mode === "timeloop";
+      const isCore = phase.mode === "core";
+      const isGuardian = phase.mode === "guardian";
+      const isCollapse = phase.mode === "collapse";
+      const isFinale = phase.mode === "finale";
 
       if (isFinale) {
         this.el.completeTitle.textContent = "NAUTILUS CORE STABILIZED!";
@@ -1273,14 +1289,6 @@
       this.el.statP1Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP2Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
       this.el.statP3Box.classList.toggle("hidden", !(isTriple || isMultiTempo));
-      const isQuantum = phase.mode === "quantum";
-      const isEcho = phase.mode === "echo";
-      const isChrono = phase.mode === "chrono";
-      const isTimeLoop = phase.mode === "timeloop";
-      const isCore = phase.mode === "core";
-      const isGuardian = phase.mode === "guardian";
-      const isCollapse = phase.mode === "collapse";
-      const isFinale = phase.mode === "finale";
       this.el.statSeqBox.classList.toggle("hidden", !(isTriple || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop || isCore || isGuardian || isCollapse || isFinale));
       this.el.statPerfectBox.classList.toggle("hidden", !(isPrecision || isMultiTempo || isPressure || isMagnetic || isFinale3 || isQuantum || isEcho || isChrono || isTimeLoop || isCore || isGuardian || isCollapse || isFinale));
       this.el.statSimBox.classList.toggle("hidden", !isMultiTempo);
