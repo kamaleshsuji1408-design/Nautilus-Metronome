@@ -1904,6 +1904,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
       const q = this.quantum;
 
@@ -2720,6 +2721,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
       const eg = this.hazards.energyGate;
       const rb = this.hazards.rotatingBarrier;
@@ -2911,6 +2913,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
       const mag = this.magnetic;
 
@@ -3146,6 +3149,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
 
       if (!plat.cadenceLocked || !plat.inBeatWindow) {
@@ -3331,6 +3335,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
       const eg = this.hazards.energyGate;
       const rb = this.hazards.rotatingBarrier;
@@ -3528,6 +3533,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
 
       if (!plat.cadenceLocked || !plat.inBeatWindow) {
@@ -3681,6 +3687,7 @@
       const idx = clamp((platformId || 1) - 1, 0, 2);
       const plat = this.platforms[idx];
       const node = this.nodes[idx];
+      if (!plat || !node) return false;
       const stage = this.getCurrentStage(plat.id);
 
       if (!plat.cadenceLocked || !plat.inBeatWindow) {
